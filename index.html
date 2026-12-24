@@ -236,8 +236,39 @@ border:2px solid rgba(255,255,255,.55);color:#fff}
 .bigtime{font-weight:900}
 .pill{background:color-mix(in srgb,var(--p) 14%,#fff);color:var(--p)}
 .modal .box{border-radius:22px}
+
+
+.hubhero{display:flex;align-items:center;gap:14px}
+.hubhero .ht{flex:1;min-width:0}
+.hubhero h1{margin:0 0 6px}
+.hubhero h1 small.pre{display:block;font-size:.46em;font-weight:800;letter-spacing:.01em;opacity:.85;margin-bottom:2px;line-height:1.1}
+.hublogo{position:relative;flex:none;width:96px;height:96px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 3px rgba(255,255,255,.22),0 0 26px rgba(124,92,255,.55)}
+@media (max-width:359px){.hublogo{width:72px;height:72px}}
+@media (min-width:700px){.hublogo{width:150px;height:150px}}
+.tiles + .btn{margin-top:18px}
+#diag{position:fixed;left:8px;right:8px;bottom:8px;z-index:60;background:#17143F;color:#fff;border-radius:14px;padding:12px 14px;font-size:12px;line-height:1.5;box-shadow:0 8px 24px rgba(0,0,0,.35);max-width:520px;margin:0 auto}
+#diag b{display:block;margin-bottom:4px;font-size:13px}
+#diag span{opacity:.7}
+/* wider screens (laptop / projector) */
+@media (min-width:700px){
+  #home,#games,#levels,#board_s,#result{max-width:760px}
+  #home .hero,#games .hero,#levels .hero{padding:34px 32px 38px}
+  .hero h1{font-size:40px}
+  .tiles{grid-template-columns:repeat(4,1fr);gap:14px}
+  .tile{min-height:250px;padding:18px 16px 16px}
+  .tile:last-child:nth-child(odd){grid-column:auto;min-height:250px}
+  .tile .art{width:76px;height:76px}
+  .tile b{font-size:21px}
+  .gstrip{gap:12px}.gstrip i{padding:16px 4px 14px;font-size:13px}.gstrip i span{font-size:32px}
+  #regCard{max-width:520px;margin-left:auto;margin-right:auto}
+  .lv{padding:20px 22px 20px 26px}
+  #appHeader img{height:54px;width:72px}
+  #appHeader .a{font-size:17px}
+}
+@media (max-width:359px){.tiles{gap:8px}.tile{padding:12px 10px}.tile b{font-size:16px}.tile .pips u{width:24px;height:24px}}
 @media (prefers-reduced-motion:reduce){.tile .pips u.run{animation:none}.tile:active{transform:none}}
-.app-footer {
+</style>
+  .app-footer {
   text-align: center;
   font-size: 11px;
   color: #8b8ba3;
@@ -247,7 +278,6 @@ border:2px solid rgba(255,255,255,.55);color:#fff}
   line-height: 1.6;
   letter-spacing: 0.3px;
 }
-</style>
 </head>
 <body>
 
@@ -266,10 +296,13 @@ border:2px solid rgba(255,255,255,.55);color:#fff}
 
 <!-- HOME / REGISTRATION -->
 <section id="home" class="screen">
-  <div class="hero">
-    <h1 id="hEvent" style="margin-top:2px"></h1>
-    <div class="tag" id="hTag"></div>
-    <div class="fac" id="hFac"></div>
+  <div class="hero hubhero">
+    <div class="ht">
+      <h1 id="hEvent"></h1>
+      <div class="tag" id="hTag"></div>
+      <div class="fac" id="hFac"></div>
+    </div>
+    <img class="hublogo" id="hubLogo" src="mindverse-logo.jpg" alt="" onerror="this.style.display='none'">
   </div>
   <div class="gstrip" id="hGames"></div>
   <div class="banner" id="closedBanner" style="display:none">The competition is currently closed.</div>
@@ -388,11 +421,11 @@ border:2px solid rgba(255,255,255,.55);color:#fff}
   <div>Lecturer in Mathematics</div>
   <div>GDC, Vizianagaram</div>
 </footer>
-<script src="chess-core.js"></script>
+<script src="chess-core.js?v=3"></script>
 <script>
 /* ===================== SETTINGS ===================== */
 // Paste your Apps Script Web App URL (ends with /exec) between the quotes:
-const API_URL = 'https://script.google.com/macros/s/AKfycbwrUZMMifrCJNlA6tKYVQdianPhu6onuTbrKw6o_dz6r-EplsxEkEGb4md1-aPhiF4yKQ/exec';
+const API_URL = 'PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE';
 /* ==================================================== */
 
 const $ = id => document.getElementById(id);
@@ -474,6 +507,28 @@ async function api(action, payload = {}, retries = 3) {
 }
 
 /* ===================== INIT / HOME ===================== */
+// "MOULI's MINDVERSE" -> small "MOULI's" above big "MINDVERSE" (any event name that starts with a possessive word)
+function setTitle(h, name) {
+  h.innerHTML = '';
+  const m = String(name).match(/^(\S+['\u2019]s)\s+(\S.*)$/i);
+  if (!m) { h.textContent = name; return; }
+  h.appendChild(el('small', 'pre', m[1]));
+  h.appendChild(document.createTextNode(m[2]));
+}
+function diag() {
+  const want = /[?&]check\b/.test(location.search);
+  const missing = CFG.gamesRaw.filter(g => CFG.games.indexOf(g) < 0);
+  if (!want && !missing.length) return;
+  let d = $('diag'); if (!d) { d = el('div'); d.id = 'diag'; document.body.appendChild(d); }
+  const host = (API_URL.match(/^https?:\/\/([^\/]+)/) || [])[1] || '?';
+  d.innerHTML = '';
+  d.appendChild(el('b', '', 'Setup check (only organisers see this)'));
+  [['Games enabled in Config', CFG.gamesRaw.join(', ') || 'none'],
+   ['Games shown', CFG.games.join(', ') || 'none'],
+   ['chess-core.js', CHESS_OK ? 'loaded' : 'NOT FOUND: upload chess-core.js next to index.html on GitHub'],
+   ['Backend', host]].forEach(r => { const p = el('div'); p.appendChild(el('span', '', r[0] + ': ')); p.appendChild(document.createTextNode(r[1])); d.appendChild(p); });
+  if (!want) setTimeout(() => d.remove(), 20000);
+}
 async function init() {
   $('retryLoad').style.display = 'none';
   $('loadMsg').textContent = 'Loading…';
@@ -482,7 +537,8 @@ async function init() {
   const r = await api('config');
   if (!r.ok) { $('loadMsg').textContent = r.error || 'Could not load.'; $('retryLoad').style.display = 'block'; return; }
   CFG = r.config;
-  CFG.games = CFG.games.filter(g => g === 'sudoku' || CHESS_OK);
+  CFG.gamesRaw = CFG.games.slice();
+  CFG.games = CFG.games.filter(g => (g === 'puzzle' || g === 'vs') ? CHESS_OK : GAMEINFO[g] !== undefined);
   if (!CHESS_OK) console.warn('chess-core.js not found next to index.html: chess games are hidden.');
   document.title = CFG.event;
   $('hdrInst').textContent = CFG.institute;
@@ -494,7 +550,8 @@ async function init() {
     if (src) img.src = src;
   });
   $('appHeader').classList.add('on');
-  $('hEvent').textContent = CFG.event;
+  diag();
+  setTitle($('hEvent'), CFG.event);
   const hg = $('hGames'); hg.innerHTML = '';
   CFG.games.forEach(g => { const i = el('i'); i.style.background = 'linear-gradient(155deg,' + GAMECOL[g][0] + ',' + GAMECOL[g][1] + ')'; i.appendChild(el('span', '', GAMEINFO[g].icon)); i.appendChild(document.createTextNode(GAMEINFO[g].label.replace('Chess ', 'Chess\n'))); hg.appendChild(i); });
   hg.style.gridTemplateColumns = 'repeat(' + Math.min(4, CFG.games.length) + ',1fr)';
@@ -531,7 +588,7 @@ $('btnReg').onclick = async () => {
 $('btnHomeBoard').onclick = () => openBoard('home');
 
 function goMenu() { // games screen, or straight to levels when only one game is on
-  if (CFG.games.length === 1) { curGame = CFG.games[0]; renderLevels(); show('levels'); }
+  if (CFG.games.length === 1 && CFG.gamesRaw.length === 1) { curGame = CFG.games[0]; renderLevels(); show('levels'); }
   else { renderGames(); show('games'); }
 }
 
