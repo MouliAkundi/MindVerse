@@ -72,6 +72,13 @@ function rvRulesText(sp) {
     const t = sp.theme;
     return '<b>Get all four across.</b> Only the ' + t.rower[0] + ' can row. ' + boat + ' Never leave the ' + t.pred[0] + ' alone with the ' + t.prey[0] + ', or the ' + t.prey[0] + ' alone with the ' + t.plant[0] + '.';
   }
+  if (sp.kind === 'graph') {
+    const pairs = sp.rules.map(r => 'the ' + sp.items[r[0]][0] + ' with the ' + sp.items[r[1]][0]).join(', ');
+    return '<b>Get all ' + P.length + ' across.</b> Only the ' + sp.items[0][0] + ' can row. ' + boat + ' Never leave ' + pairs + ' on a bank without the ' + sp.items[0][0] + '. They would eat!';
+  }
+  if (sp.kind === 'family') {
+    return '<b>Get all 8 across.</b> Only the Father, Mother and Police officer can row. ' + boat + ' Never leave the Father with the girls without the Mother, or the Mother with the sons without the Father, or the Thief with anyone without the Police officer.';
+  }
   if (sp.kind === 'mc') {
     return '<b>Get all ' + P.length + ' across.</b> Anyone can row. ' + boat + ' On either bank, if there is at least one ' + sp.theme.a[0] + ', the ' + sp.theme.b[0] + 's must never outnumber them.';
   }
@@ -80,6 +87,8 @@ function rvRulesText(sp) {
 
 function rvColor(p, sp) {
   if (sp.kind === 'farm') return ['#ffd166', '#ef476f', '#06d6a0', '#118ab2'][p.id];
+  if (sp.kind === 'graph') return ['#ffd166', '#ef476f', '#06d6a0', '#118ab2', '#8d6cf0'][p.id % 5];
+  if (sp.kind === 'family') return { father: '#2563eb', mother: '#db2777', police: '#0d9488', thief: '#374151', son: '#f59e0b', girl: '#a855f7' }[p.role];
   if (sp.kind === 'mc') return p.role === 'a' ? '#2563eb' : '#dc2626';
   return ['#7c3aed', '#db2777', '#ea580c', '#0d9488', '#4d7c0f'][p.couple % 5];
 }
