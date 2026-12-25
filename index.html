@@ -203,6 +203,9 @@ background:linear-gradient(155deg,var(--ta),var(--tb));box-shadow:0 10px 22px co
 .tile .art i{min-height:0;overflow:hidden;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:900;font-size:12px;border-radius:3px;background:rgba(255,255,255,.92);color:var(--ta);line-height:1}
 .tile .art i.k{background:rgba(0,0,0,.28);color:transparent}
 .tile .art i.dk{background:rgba(0,0,0,.30)}
+.tile .art i.rd1{background:#fde68a;border-radius:8px;margin:0 22%}
+.tile .art i.rd2{background:#fb923c;border-radius:8px;margin:0 10%}
+.tile .art i.rd3{background:#f472b6;border-radius:8px}
 .tile .art i.rg{background:rgba(190,255,200,.92)}
 .tile .art i.rw{background:rgba(60,170,255,.85);font-size:15px;color:#fff}
 .tile .art i.lt{background:rgba(255,255,255,.88)}
@@ -309,7 +312,7 @@ border:2px solid rgba(255,255,255,.55);color:#fff}
   <div class="gstrip" id="hGames"></div>
   <div class="banner" id="closedBanner" style="display:none">The competition is currently closed.</div>
   <div class="card" id="regCard">
-    <h2>Enter the Mindverse</h2>
+    <h2>Enter the contest</h2>
     <label for="inName">Full name</label>
     <input type="text" id="inName" autocomplete="name" maxlength="60" placeholder="Name for your certificate">
     <label for="inEmail">Email ID</label>
@@ -445,7 +448,8 @@ const GAMEINFO = {
   puzzle: { label: 'Chess Puzzles', icon: '♟️', desc: 'Find the winning moves — checkmate in 1, 2 or 3' },
   vs: { label: 'Chess vs Computer', icon: '🤖', desc: 'Play White and checkmate the computer' },
   crossword: { label: 'Crossword', icon: '🧩', desc: 'Fill the words from the clues — fastest time wins' },
-  river: { label: 'River Crossing', icon: '⛵', desc: 'Ferry everyone across safely — fewest crossings wins' }
+  river: { label: 'River Crossing', icon: '⛵', desc: 'Ferry everyone across safely — fewest crossings wins' },
+  hanoi: { label: 'Tower of Hanoi', icon: '🗼', desc: 'Move the tower peg to peg — fewest moves wins' }
 };
 const LV = {
   easy: { label: 'Easy', icon: '🟢' },
@@ -456,6 +460,7 @@ const LVDESC = {
   sudoku: { easy: 'Plenty of clues — a friendly warm-up', moderate: 'A solid challenge for regular solvers', hard: 'Very few clues — for sudoku masters' },
   puzzle: { easy: 'Checkmate in 1 move', moderate: 'Checkmate in 2 moves', hard: 'Checkmate in 3 moves' },
   crossword: { easy: 'About 6 words — a quick warm-up', moderate: 'About 10 words', hard: 'About 16 words — for word wizards' },
+  hanoi: { easy: '3 or 4 discs on three pegs', moderate: '5 or 6 discs on three pegs', hard: '7 discs, or 8 and 9 discs with a fourth peg' },
   river: { easy: 'A classic ferry puzzle: keep the nibblers apart', moderate: 'Two groups and a small boat: never be outnumbered', hard: 'Jealous couples and a tiny boat — real brain-bender' },
   vs: { easy: 'A beginner computer that makes mistakes', moderate: 'A thinking opponent — guard your pieces', hard: 'A tough opponent that rarely blunders' }
 };
@@ -468,14 +473,14 @@ function logoSrc(v) {
   const m = v.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?id=)([\w-]+)/) || v.match(/^([\w-]{25,})$/);
   return m ? 'https://drive.google.com/thumbnail?id=' + m[1] + '&sz=w400' : v;
 }
-const GAMECOL = { sudoku: ['#4F46E5', '#7C3AED'], puzzle: ['#0E7C86', '#139BA0'], vs: ['#D9421C', '#EE6A33'], crossword: ['#A66300', '#D18F10'], river: ['#0F7F5C', '#22AE7C'] };
+const GAMECOL = { sudoku: ['#4F46E5', '#7C3AED'], puzzle: ['#0E7C86', '#139BA0'], vs: ['#D9421C', '#EE6A33'], crossword: ['#A66300', '#D18F10'], river: ['#0F7F5C', '#22AE7C'], hanoi: ['#B0245A', '#DB3F7C'] };
 function paint(g) {
   const c = GAMECOL[g] || GAMECOL.sudoku, r = document.documentElement.style;
   r.setProperty('--p', c[0]); r.setProperty('--p2', c[1]);
   document.querySelector('meta[name=theme-color]').setAttribute('content', c[0]);
 }
 function show(id) {
-  const PLAY = ['game', 'chess', 'cwx', 'rv']; // screens a game module owns
+  const PLAY = ['game', 'chess', 'cwx', 'rv', 'hn']; // screens a game module owns
   paint(['levels', 'themes', 'result'].concat(PLAY).indexOf(id) >= 0 ? curGame : id === 'board_s' ? boardGame : 'sudoku');
   document.body.classList.toggle('playing', PLAY.indexOf(id) >= 0);
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id));
@@ -613,6 +618,10 @@ function goMenu() { // games screen, or straight to levels when only one game is
 function artEl(g) {
   const a = el('div', 'art'); const cell = (t, c) => { const i = el('i', c || '', t || ''); a.appendChild(i); };
   if (g === 'sudoku') { a.style.gridTemplateColumns = 'repeat(3,1fr)'; ['5', '', '3', '', '7', '', '9', '', '1'].forEach(t => cell(t, t ? '' : 'k')); }
+  else if (g === 'hanoi') {
+    a.style.gridTemplateColumns = 'repeat(3,1fr)';
+    ['k', 'rd1', 'k', 'k', 'rd2', 'k', 'rd3', 'rd3', 'rd3'].forEach(c => cell('', c === 'k' ? 'k' : c));
+  }
   else if (g === 'river') {
     a.style.gridTemplateColumns = 'repeat(4,1fr)';
     ['rg', 'rg', 'rg', 'rg', 'rw', 'rw', 'rw', 'rw', 'rw', 'rw', 'rw', 'rw', 'rg', 'rg', 'rg', 'rg'].forEach((c, i) => cell(i === 5 ? '\u26F5\uFE0E' : '', c));
@@ -701,6 +710,7 @@ function renderLevels() {
   $('lHi').textContent = GAMEINFO[curGame].label;
   $('lHint').textContent = curGame === 'sudoku' ? 'The timer starts the moment your puzzle appears. Fill every cell correctly and submit.'
     : curGame === 'crossword' ? 'Theme: ' + (curTheme || 'General') + '. Tap a square and type. The timer starts when the grid appears; each Check adds ' + CFG.cwPenalty + ' seconds.'
+    : curGame === 'hanoi' ? 'Tap a peg to lift its top disc, tap another peg to drop it. The timer starts when the puzzle appears. Every move beyond the fewest possible adds ' + CFG.hanoiPenalty + ' seconds.'
     : curGame === 'river' ? 'Tap travellers to load the boat, then tap Go. The timer starts when the puzzle appears. Every rule-breaking attempt and every crossing beyond the fewest possible adds ' + CFG.riverPenalty + ' seconds.'
     : curGame === 'puzzle' ? 'Find the checkmate. The timer starts when the board appears; every wrong move adds ' + CFG.penalty + ' seconds.'
     : 'You play White. Checkmate the computer within ' + CFG.vsMaxMoves + ' of your moves. The fastest win ranks highest.';
@@ -726,6 +736,7 @@ function renderLevels() {
       if (st.status === 'in_progress') { startLevel(curGame, k, false, curTheme); return; }
       const msg = curGame === 'sudoku' ? 'Your timer starts immediately when the puzzle appears. Make sure you have a few quiet minutes.'
         : curGame === 'crossword' ? 'Your timer starts immediately. You can use Check, but each use adds ' + CFG.cwPenalty + ' seconds.'
+        : curGame === 'hanoi' ? 'Your timer starts immediately. Extra moves add ' + CFG.hanoiPenalty + ' seconds each. The puzzle is the same if you reopen the page.'
         : curGame === 'river' ? 'Your timer starts immediately. Breaking a rule or using extra crossings adds ' + CFG.riverPenalty + ' seconds each. The puzzle is the same if you reopen the page.'
         : curGame === 'puzzle' ? 'Your timer starts immediately. Each wrong move adds ' + CFG.penalty + ' seconds.'
         : 'You play White against the computer. Checkmate within ' + CFG.vsMaxMoves + ' moves. Losing, a draw or resigning uses up one of your ' + CFG.vsTries + ' tries.';
@@ -781,8 +792,8 @@ function stopTimer() { clearInterval(tick); }
 /* ===================== GAME MODULES (loaded on first tap) ===================== */
 // To add a game: write g-<name>.js, add one line here, and add its entries to GAMEINFO, LVDESC and GAMECOL.
 // Each module defines setup<Name>(r) and is told nothing else: it receives the start payload from the server.
-const GAMEFILES = { sudoku: ["g-sudoku.js"], puzzle: ["g-chess.js"], vs: ["g-chess.js"], crossword: ["g-crossword.js"], river: ["river-core.js", "g-river.js"] };
-const GAMESTART = { sudoku: r => setupGame(r), puzzle: r => setupChess(r), vs: r => setupChess(r), crossword: r => setupCrossword(r), river: r => setupRiver(r) };
+const GAMEFILES = { sudoku: ["g-sudoku.js"], puzzle: ["g-chess.js"], vs: ["g-chess.js"], crossword: ["g-crossword.js"], river: ["river-core.js", "g-river.js"], hanoi: ["hanoi-core.js", "g-hanoi.js"] };
+const GAMESTART = { sudoku: r => setupGame(r), puzzle: r => setupChess(r), vs: r => setupChess(r), crossword: r => setupCrossword(r), river: r => setupRiver(r), hanoi: r => setupHanoi(r) };
 const GAMELOAD = {};
 function loadScript(f) {
   if (!GAMELOAD[f]) GAMELOAD[f] = new Promise((ok, bad) => {
@@ -805,11 +816,13 @@ function showResult(r) {
   $('rHead').textContent = 'Congratulations, ' + r.name.split(' ')[0] + '! 🎉';
   $('rLine').textContent = r.game === 'sudoku' ? 'You completed the ' + lvl + ' Sudoku in'
     : r.game === 'crossword' ? 'You completed the ' + lvl + ' crossword' + (r.theme ? ' (' + r.theme + ')' : '') + ' in'
+    : r.game === 'hanoi' ? 'You moved the tower (' + lvl + ') in'
     : r.game === 'river' ? 'You ferried everyone across (' + lvl + ') in'
     : r.game === 'puzzle' ? 'You solved the ' + lvl + ' chess puzzle in'
     : 'You checkmated the computer (' + lvl + ') in';
   $('rTime').textContent = r.timeText;
-  if (r.game === 'river') $('rNote').textContent = r.moves + ' crossings (fewest possible: ' + r.best + ') · ' + r.mistakes + ' rule-breaking attempt' + (r.mistakes === 1 ? '' : 's') + (r.penaltySec ? ' · includes +' + r.penaltySec + 's penalty' : ' · no penalty, perfect!');
+  if (r.game === 'hanoi') $('rNote').textContent = r.moves + ' moves (fewest possible: ' + r.best + ')' + (r.penaltySec ? ' · includes +' + r.penaltySec + 's for ' + r.extraMoves + ' extra move' + (r.extraMoves === 1 ? '' : 's') : ' · perfect, no extra moves!');
+  else if (r.game === 'river') $('rNote').textContent = r.moves + ' crossings (fewest possible: ' + r.best + ') · ' + r.mistakes + ' rule-breaking attempt' + (r.mistakes === 1 ? '' : 's') + (r.penaltySec ? ' · includes +' + r.penaltySec + 's penalty' : ' · no penalty, perfect!');
   else $('rNote').textContent = r.penaltySec ? 'includes a +' + r.penaltySec + 's penalty for ' + (r.game === 'crossword' ? 'using Check' : 'wrong moves') : '';
   const rk = $('rRank');
   if (r.rank) { rk.style.display = 'inline-block'; rk.textContent = 'Rank #' + r.rank + ' of ' + r.total + ' · ' + GAMEINFO[r.game].label + ' · ' + lvl; } else rk.style.display = 'none';
