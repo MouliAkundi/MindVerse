@@ -11,6 +11,7 @@ Frontend on GitHub Pages -> Backend on Google Apps Script -> Google Sheet + Slid
 | `Chess.gs` + `ChessCore.gs` | `g-chess.js` + `chess-core.js` |
 | `Crossword.gs` | `g-crossword.js` |
 | `River.gs` + `RiverCore.gs` | `g-river.js` + `river-core.js` |
+| `Hanoi.gs` + `HanoiCore.gs` | `g-hanoi.js` + `hanoi-core.js` |
 | | `mindverse-logo.jpg`, your logo files |
 
 Each game's page file is downloaded only when a student taps that game, so the hub stays fast as games are added. Open the site with `?check=1` at the end of the address to see which files are found. If you do not want a game, leave out its files and remove its name from `GAMES_ENABLED` in the Config sheet.
@@ -22,6 +23,10 @@ Each game's page file is downloaded only when a student taps that game, so the h
 A touch game with an animated boat. Students tap travellers into the boat and tap **Go across**. Easy mixes five different ferry puzzles (a classic farmer puzzle, two hunters and one prey, one hunter and two prey, and two bigger 5-item boats) with several animal skins. Moderate is two groups where one must never outnumber the other: 6 sizes (3 to 6 each, boat of 2 to 5) and 5 skins. Hard is jealous couples (4 sizes) or the family, policeman and thief puzzle (17 crossings). Every puzzle is generated fresh and checked by a solver, so it is always solvable and the fewest possible crossings is known.
 
 Breaking a rule shows what went wrong, undoes the move and adds `RIVER_PENALTY_SEC` seconds (default 10). Each crossing beyond the fewest possible adds the same. The server replays every attempt before accepting a finish. Ranking is by the final time. Turn it on by adding `river` to `GAMES_ENABLED` (run **Contest > 1. Set up / update sheets** once so the new Config row `RIVER_PENALTY_SEC` appears).
+
+## Tower of Hanoi
+
+Tap a peg to lift its top disc, tap another peg to drop it. A bigger disc can never go on a smaller one (the game refuses and says why). Easy is 3 or 4 discs, Moderate is 5 or 6, Hard is 7 discs on three pegs or 8 or 9 discs on **four** pegs. The start and goal pegs change from puzzle to puzzle. The fewest possible moves is calculated for every puzzle. Each move beyond that adds `HANOI_EXTRA_MOVE_SEC` seconds (default 2) to the final time. The server replays every move before accepting a finish. Turn it on by adding `hanoi` to `GAMES_ENABLED` and run **Contest > 1. Set up / update sheets** once.
 
 ## The other games
 | Game | How it works | Ranking |
