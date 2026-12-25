@@ -203,6 +203,8 @@ background:linear-gradient(155deg,var(--ta),var(--tb));box-shadow:0 10px 22px co
 .tile .art i{min-height:0;overflow:hidden;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:900;font-size:12px;border-radius:3px;background:rgba(255,255,255,.92);color:var(--ta);line-height:1}
 .tile .art i.k{background:rgba(0,0,0,.28);color:transparent}
 .tile .art i.dk{background:rgba(0,0,0,.30)}
+.tile .art i.rg{background:rgba(190,255,200,.92)}
+.tile .art i.rw{background:rgba(60,170,255,.85);font-size:15px;color:#fff}
 .tile .art i.lt{background:rgba(255,255,255,.88)}
 .tile .art i.g{font-size:15px;color:var(--ta)}
 .tile b{display:block;font-size:19px;line-height:1.05;font-weight:900}
@@ -216,7 +218,7 @@ border:2px solid rgba(255,255,255,.55);color:#fff}
 @keyframes pl{50%{box-shadow:0 0 0 5px rgba(255,255,255,.22)}}
 .tile em{font-style:normal;font-size:11.5px;font-weight:700;margin-top:7px;opacity:.95}
 /* level cards */
-#levels .hero{padding:20px 18px 24px;background:linear-gradient(150deg,var(--p),var(--p2))}
+#levels .hero,#themes .hero{padding:20px 18px 24px;background:linear-gradient(150deg,var(--p),var(--p2))}
 #levels .hero h1{font-size:28px}
 .lv{border-radius:20px;border:0;position:relative;overflow:hidden;padding:16px 16px 16px 20px;box-shadow:0 4px 14px rgba(23,20,63,.08)}
 .lv::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--p)}
@@ -267,7 +269,7 @@ border:2px solid rgba(255,255,255,.55);color:#fff}
 }
 @media (max-width:359px){.tiles{gap:8px}.tile{padding:12px 10px}.tile b{font-size:16px}.tile .pips u{width:24px;height:24px}}
 @media (prefers-reduced-motion:reduce){.tile .pips u.run{animation:none}.tile:active{transform:none}}
-  .app-footer {
+.app-footer {
   text-align: center;
   font-size: 11px;
   color: #8b8ba3;
@@ -280,6 +282,7 @@ border:2px solid rgba(255,255,255,.55);color:#fff}
 </style>
 </head>
 <body>
+
 <!-- HEADER (stays on every screen) -->
 <header id="appHeader"><div class="in">
   <img id="logoL" class="none" alt="">
@@ -332,6 +335,12 @@ border:2px solid rgba(255,255,255,.55);color:#fff}
 </section>
 
 <!-- LEVEL SELECT -->
+<section id="themes" class="screen">
+  <div class="hero"><div class="inst" id="tEvent"></div><h1>Crossword</h1><div class="tag">Choose a theme. Each theme has its own levels and leaderboard.</div></div>
+  <div id="thList" style="margin-top:14px"></div>
+  <button class="btn sm ghost" id="btnThBack">← Back</button>
+</section>
+
 <section id="levels" class="screen">
   <div class="hero"><div class="inst" id="lEvent"></div><h1 id="lHi"></h1><div class="tag" id="lHint"></div></div>
   <h2 style="margin-top:20px">Choose your level</h2>
@@ -352,7 +361,7 @@ border:2px solid rgba(255,255,255,.55);color:#fff}
   </div>
   <button class="btn" id="btnSubmit">Submit solution</button>
   <button class="tool" id="btnQuit" style="width:100%;margin-top:10px">🚪 Quit this game</button>
-  <p class="hint center">Closed the page by mistake? Reopen it and your game resumes with the clock still running. Quitting is recorded as a lost game and closes this level.</p>
+  <p class="hint center">Closed the page by mistake? Reopen it and your game resumes with the clock still running. Quitting is recorded as a lost game and uses one of your attempts on this level.</p>
 </section>
 
 <!-- CHESS (puzzles and vs computer) -->
@@ -403,6 +412,7 @@ border:2px solid rgba(255,255,255,.55);color:#fff}
 <section id="board_s" class="screen">
   <h2>🏆 Leaderboard</h2>
   <div class="tabs" id="lbGames"></div>
+  <div class="tabs" id="lbThemes" style="margin-top:0"></div>
   <div class="tabs" id="lbTabs" style="margin-top:0"></div>
   <div class="card" style="margin-top:0;padding:6px" id="lbList"></div>
   <button class="btn sm ghost" id="btnLbBack">← Back</button>
@@ -424,7 +434,7 @@ border:2px solid rgba(255,255,255,.55);color:#fff}
 <script>
 /* ===================== SETTINGS ===================== */
 // Paste your Apps Script Web App URL (ends with /exec) between the quotes:
-const API_URL = 'https://script.google.com/macros/s/AKfycbwrUZMMifrCJNlA6tKYVQdianPhu6onuTbrKw6o_dz6r-EplsxEkEGb4md1-aPhiF4yKQ/exec';
+const API_URL = 'PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE';
 /* ==================================================== */
 
 const $ = id => document.getElementById(id);
@@ -434,7 +444,8 @@ const GAMEINFO = {
   sudoku: { label: 'Sudoku', icon: '🔢', desc: 'Fill the 9×9 grid correctly — fastest time wins' },
   puzzle: { label: 'Chess Puzzles', icon: '♟️', desc: 'Find the winning moves — checkmate in 1, 2 or 3' },
   vs: { label: 'Chess vs Computer', icon: '🤖', desc: 'Play White and checkmate the computer' },
-  crossword: { label: 'Crossword', icon: '🧩', desc: 'Fill the words from the clues — fastest time wins' }
+  crossword: { label: 'Crossword', icon: '🧩', desc: 'Fill the words from the clues — fastest time wins' },
+  river: { label: 'River Crossing', icon: '⛵', desc: 'Ferry everyone across safely — fewest crossings wins' }
 };
 const LV = {
   easy: { label: 'Easy', icon: '🟢' },
@@ -445,6 +456,7 @@ const LVDESC = {
   sudoku: { easy: 'Plenty of clues — a friendly warm-up', moderate: 'A solid challenge for regular solvers', hard: 'Very few clues — for sudoku masters' },
   puzzle: { easy: 'Checkmate in 1 move', moderate: 'Checkmate in 2 moves', hard: 'Checkmate in 3 moves' },
   crossword: { easy: 'About 6 words — a quick warm-up', moderate: 'About 10 words', hard: 'About 16 words — for word wizards' },
+  river: { easy: 'A classic ferry puzzle: keep the nibblers apart', moderate: 'Two groups and a small boat: never be outnumbered', hard: 'Jealous couples and a tiny boat — real brain-bender' },
   vs: { easy: 'A beginner computer that makes mistakes', moderate: 'A thinking opponent — guard your pieces', hard: 'A tough opponent that rarely blunders' }
 };
 let CFG = null, USER = null, REG = {}, curGame = 'sudoku', lastLevel = 'easy', curToken = null;
@@ -456,15 +468,16 @@ function logoSrc(v) {
   const m = v.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?id=)([\w-]+)/) || v.match(/^([\w-]{25,})$/);
   return m ? 'https://drive.google.com/thumbnail?id=' + m[1] + '&sz=w400' : v;
 }
-const GAMECOL = { sudoku: ['#4F46E5', '#7C3AED'], puzzle: ['#0E7C86', '#139BA0'], vs: ['#D9421C', '#EE6A33'], crossword: ['#A66300', '#D18F10'] };
+const GAMECOL = { sudoku: ['#4F46E5', '#7C3AED'], puzzle: ['#0E7C86', '#139BA0'], vs: ['#D9421C', '#EE6A33'], crossword: ['#A66300', '#D18F10'], river: ['#0F7F5C', '#22AE7C'] };
 function paint(g) {
   const c = GAMECOL[g] || GAMECOL.sudoku, r = document.documentElement.style;
   r.setProperty('--p', c[0]); r.setProperty('--p2', c[1]);
   document.querySelector('meta[name=theme-color]').setAttribute('content', c[0]);
 }
 function show(id) {
-  paint(['levels', 'game', 'chess', 'cwx', 'result'].indexOf(id) >= 0 ? curGame : id === 'board_s' ? boardGame : 'sudoku');
-  document.body.classList.toggle('playing', id === 'game' || id === 'chess' || id === 'cwx');
+  const PLAY = ['game', 'chess', 'cwx', 'rv']; // screens a game module owns
+  paint(['levels', 'themes', 'result'].concat(PLAY).indexOf(id) >= 0 ? curGame : id === 'board_s' ? boardGame : 'sudoku');
+  document.body.classList.toggle('playing', PLAY.indexOf(id) >= 0);
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id));
   if (id !== 'result') { const cf = $('confetti'); if (cf) cf.style.display = 'none'; }
   window.scrollTo(0, 0);
@@ -526,6 +539,11 @@ function diag() {
    ['Games shown', CFG.games.join(', ') || 'none'],
    ['chess-core.js', CHESS_OK ? 'loaded' : 'NOT FOUND: upload chess-core.js next to index.html on GitHub'],
    ['Backend', host]].forEach(r => { const p = el('div'); p.appendChild(el('span', '', r[0] + ': ')); p.appendChild(document.createTextNode(r[1])); d.appendChild(p); });
+  if (want) { // are the game files uploaded next to index.html?
+    const files = []; CFG.gamesRaw.forEach(g => (GAMEFILES[g] || []).forEach(f => { if (files.indexOf(f) < 0) files.push(f); }));
+    files.forEach(f => { const p = el('div'); p.appendChild(el('span', '', f + ': ')); const t = document.createTextNode('checking…'); p.appendChild(t); d.appendChild(p);
+      fetch(f + '?c=' + Date.now(), { method: 'HEAD' }).then(x => { t.nodeValue = x.ok ? 'found' : 'NOT FOUND: upload it next to index.html'; }).catch(() => { t.nodeValue = 'could not check'; }); });
+  }
   if (!want) setTimeout(() => d.remove(), 20000);
 }
 async function init() {
@@ -564,7 +582,7 @@ async function init() {
   if (USER) { $('inName').value = USER.name || ''; $('inEmail').value = USER.email || ''; $('inCode').value = USER.code || ''; }
   const saved = store.get('contest_game');
   if (saved && USER && CFG.open) {
-    const ok = await startLevel(saved.game || 'sudoku', saved.level, true);
+    const ok = await startLevel(saved.game || 'sudoku', saved.level, true, saved.theme);
     if (ok) return;
   }
   show('home');
@@ -587,7 +605,7 @@ $('btnReg').onclick = async () => {
 $('btnHomeBoard').onclick = () => openBoard('home');
 
 function goMenu() { // games screen, or straight to levels when only one game is on
-  if (CFG.games.length === 1 && CFG.gamesRaw.length === 1) { curGame = CFG.games[0]; renderLevels(); show('levels'); }
+  if (CFG.games.length === 1 && CFG.gamesRaw.length === 1) { curGame = CFG.games[0]; openGame(); }
   else { renderGames(); show('games'); }
 }
 
@@ -595,6 +613,10 @@ function goMenu() { // games screen, or straight to levels when only one game is
 function artEl(g) {
   const a = el('div', 'art'); const cell = (t, c) => { const i = el('i', c || '', t || ''); a.appendChild(i); };
   if (g === 'sudoku') { a.style.gridTemplateColumns = 'repeat(3,1fr)'; ['5', '', '3', '', '7', '', '9', '', '1'].forEach(t => cell(t, t ? '' : 'k')); }
+  else if (g === 'river') {
+    a.style.gridTemplateColumns = 'repeat(4,1fr)';
+    ['rg', 'rg', 'rg', 'rg', 'rw', 'rw', 'rw', 'rw', 'rw', 'rw', 'rw', 'rw', 'rg', 'rg', 'rg', 'rg'].forEach((c, i) => cell(i === 5 ? '\u26F5\uFE0E' : '', c));
+  }
   else if (g === 'crossword') {
     a.style.gridTemplateColumns = 'repeat(4,1fr)';
     ['B', 'R', 'A', 'N', 'k', 'k', 'T', 'k', 'k', 'k', 'O', 'k', 'k', 'k', 'M', 'k'].forEach(t => t === 'k' ? cell('', 'k') : cell(t));
@@ -630,7 +652,7 @@ function renderGames() {
     b.style.setProperty('--ta', GAMECOL[g][0]); b.style.setProperty('--tb', GAMECOL[g][1]);
     b.appendChild(artEl(g));
     b.appendChild(el('b', '', GAMEINFO[g].label));
-    b.appendChild(el('span', 'd', g === 'crossword' && CFG.cwTheme ? 'Theme: ' + CFG.cwTheme : GAMEINFO[g].desc));
+    b.appendChild(el('span', 'd', g === 'crossword' && (CFG.cwThemes || []).length > 1 ? CFG.cwThemes.length + ' themes to choose from' : g === 'crossword' && CFG.cwTheme ? 'Theme: ' + CFG.cwTheme : GAMEINFO[g].desc));
     const pips = el('div', 'pips');
     Object.keys(LV).forEach((k, i) => {
       const st = (lv[k] || {}).status;
@@ -639,19 +661,47 @@ function renderGames() {
     });
     b.appendChild(pips);
     b.appendChild(el('em', '', running ? 'Game in progress, tap to resume' : dn ? dn + ' of 3 done' : 'Not started'));
-    b.onclick = () => { curGame = g; renderLevels(); show('levels'); };
+    b.onclick = () => { curGame = g; openGame(); };
     box.appendChild(b);
   });
 }
 $('btnGmBoard').onclick = () => openBoard('games');
 $('btnGmBack').onclick = () => show('home');
 
+let curTheme = null, boardTheme = null;
+function quitText() { return CFG.attempts > 1 ? 'This game will be recorded as lost and counts as one of your ' + CFG.attempts + ' attempts on this level. You can start again afterwards.' : 'It will be recorded as a lost game and you cannot play this level again. Your other levels and games stay open.'; }
+function themesOf() { return (REG.crossword && REG.crossword.themes) || []; }
+function openGame() {
+  if (curGame === 'crossword') {
+    const th = themesOf();
+    if (th.length > 1) { renderThemes(); show('themes'); return; }
+    curTheme = th.length ? th[0].name : null;
+  }
+  renderLevels(); show('levels');
+}
+function renderThemes() {
+  $('tEvent').textContent = CFG.event;
+  const box = $('thList'); box.innerHTML = '';
+  themesOf().forEach(t => {
+    const vals = Object.keys(LV).map(k => t.levels[k] || {});
+    const dn = vals.filter(x => x.status === 'completed').length, run = vals.some(x => x.status === 'in_progress');
+    const b = el('button', 'lv' + (dn === 3 ? ' done' : '')); b.type = 'button';
+    b.appendChild(el('div', 'ic', '🧩'));
+    const d = el('div'); d.appendChild(el('b', '', t.name));
+    d.appendChild(el('em', '', run ? '▶ Game in progress, tap to resume' : dn ? dn + ' of 3 levels done' : 'Not started'));
+    b.appendChild(d);
+    b.onclick = () => { curTheme = t.name; renderLevels(); show('levels'); };
+    box.appendChild(b);
+  });
+}
+$('btnThBack').onclick = () => show('games');
 function renderLevels() {
-  const levels = (REG[curGame] && REG[curGame].levels) || {};
+  const levels = curGame === 'crossword' ? ((themesOf().find(t => t.name === curTheme) || {}).levels || {}) : ((REG[curGame] && REG[curGame].levels) || {});
   $('lEvent').textContent = CFG.event;
   $('lHi').textContent = GAMEINFO[curGame].label;
   $('lHint').textContent = curGame === 'sudoku' ? 'The timer starts the moment your puzzle appears. Fill every cell correctly and submit.'
-    : curGame === 'crossword' ? 'Theme: ' + (CFG.cwTheme || 'General') + '. Tap a square and type. The timer starts when the grid appears; each Check adds ' + CFG.cwPenalty + ' seconds.'
+    : curGame === 'crossword' ? 'Theme: ' + (curTheme || 'General') + '. Tap a square and type. The timer starts when the grid appears; each Check adds ' + CFG.cwPenalty + ' seconds.'
+    : curGame === 'river' ? 'Tap travellers to load the boat, then tap Go. The timer starts when the puzzle appears. Every rule-breaking attempt and every crossing beyond the fewest possible adds ' + CFG.riverPenalty + ' seconds.'
     : curGame === 'puzzle' ? 'Find the checkmate. The timer starts when the board appears; every wrong move adds ' + CFG.penalty + ' seconds.'
     : 'You play White. Checkmate the computer within ' + CFG.vsMaxMoves + ' of your moves. The fastest win ranks highest.';
   $('btnLvBoard').style.display = CFG.leaderboard ? 'block' : 'none';
@@ -673,18 +723,19 @@ function renderLevels() {
     b.appendChild(d);
     b.disabled = ['completed', 'unavailable', 'no_tries', 'lost'].indexOf(st.status) >= 0;
     b.onclick = () => {
-      if (st.status === 'in_progress') { startLevel(curGame, k, false); return; }
+      if (st.status === 'in_progress') { startLevel(curGame, k, false, curTheme); return; }
       const msg = curGame === 'sudoku' ? 'Your timer starts immediately when the puzzle appears. Make sure you have a few quiet minutes.'
         : curGame === 'crossword' ? 'Your timer starts immediately. You can use Check, but each use adds ' + CFG.cwPenalty + ' seconds.'
+        : curGame === 'river' ? 'Your timer starts immediately. Breaking a rule or using extra crossings adds ' + CFG.riverPenalty + ' seconds each. The puzzle is the same if you reopen the page.'
         : curGame === 'puzzle' ? 'Your timer starts immediately. Each wrong move adds ' + CFG.penalty + ' seconds.'
         : 'You play White against the computer. Checkmate within ' + CFG.vsMaxMoves + ' moves. Losing, a draw or resigning uses up one of your ' + CFG.vsTries + ' tries.';
-      confirmBox('Start ' + GAMEINFO[curGame].label + ' — ' + LV[k].label + '?', msg, 'Start now', () => startLevel(curGame, k, false));
+      confirmBox('Start ' + GAMEINFO[curGame].label + ' — ' + LV[k].label + '?', msg, 'Start now', () => startLevel(curGame, k, false, curTheme));
     };
     box.appendChild(b);
   });
 }
 $('btnLvBoard').onclick = () => openBoard('levels');
-$('btnLvBack').onclick = () => { if (CFG.games.length > 1) show('games'); else show('home'); };
+$('btnLvBack').onclick = () => { if (curGame === 'crossword' && themesOf().length > 1) { renderThemes(); show('themes'); } else if (CFG.games.length > 1) show('games'); else show('home'); };
 
 function confirmBox(title, text, okText, onOk, cancelText) {
   $('mTitle').textContent = title; $('mText').textContent = text; $('mOk').textContent = okText;
@@ -695,21 +746,27 @@ function confirmBox(title, text, okText, onOk, cancelText) {
   $('mCancel').onclick = () => { $('modal').classList.remove('on'); if (confirmBox.onCancel) { const f = confirmBox.onCancel; confirmBox.onCancel = null; f(); } };
 }
 
-async function refreshMenu() {
+async function refreshMenu(toLevels) {
   const r = await api('register', { name: USER.name, email: USER.email, code: USER.code || '' });
   if (!r.ok) { toast(r.error); show('home'); return; }
-  REG = r.games; goMenu();
+  REG = r.games; renderGames();
+  if (toLevels && curGame) { renderLevels(); show('levels'); return; }
+  goMenu();
 }
 
-async function startLevel(g, level, silent) {
+async function startLevel(g, level, silent, theme) {
   if (!silent) toast('Preparing your game…', 8000);
-  const r = await api('start', { name: USER.name, email: USER.email, code: USER.code || '', game: g, level });
+  const r = await api('start', { name: USER.name, email: USER.email, code: USER.code || '', game: g, level, theme: theme || (g === 'crossword' ? curTheme : undefined) });
   $('toast').classList.remove('on');
   if (!r.ok) {
     if (silent) { store.del('contest_game'); return false; }
     toast(r.error, 4500); return false;
   }
-  if (r.game === 'sudoku') setupGame(r); else if (r.game === 'crossword') setupCrossword(r); else setupChess(r);
+  try { await ensureGame(r.game); } catch (e) {
+    if (!silent) toast('Could not load this game. Check your connection and try again.', 4500);
+    return false;
+  }
+  (GAMESTART[r.game] || (() => {}))(r);
   return true;
 }
 
@@ -721,523 +778,25 @@ function startTimer(elId, anchorGetter) {
 }
 function stopTimer() { clearInterval(tick); }
 
-/* ===================== SUDOKU ===================== */
-const cells = [];
-
-function peersOf(i) {
-  const r = Math.floor(i / 9), c = i % 9, set = new Set();
-  for (let k = 0; k < 9; k++) { set.add(r * 9 + k); set.add(k * 9 + c); }
-  const br = r - r % 3, bc = c - c % 3;
-  for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) set.add((br + a) * 9 + bc + b);
-  set.delete(i); return set;
-}
-const PEERS = Array.from({ length: 81 }, (_, i) => peersOf(i));
-
-function buildBoard() {
-  const b = $('board'); b.innerHTML = ''; cells.length = 0;
-  for (let i = 0; i < 81; i++) {
-    const r = Math.floor(i / 9), c = i % 9;
-    const d = el('button', 'cell c' + c + ' r' + r); d.type = 'button';
-    d.onclick = () => { game.sel = i; render(); };
-    b.appendChild(d); cells.push(d);
-  }
-  const pad = $('pad'); pad.innerHTML = '';
-  for (let d = 1; d <= 9; d++) {
-    const n = el('button', 'num'); n.type = 'button'; n.id = 'n' + d; n.textContent = d;
-    n.appendChild(el('small', '', '9'));
-    n.onclick = () => input(d);
-    pad.appendChild(n);
-  }
-}
-
-function setupGame(r) {
-  curGame = 'sudoku'; lastLevel = r.level; curToken = r.token;
-  const puzzle = r.puzzle.split('').map(Number);
-  game = {
-    token: r.token, level: r.level, given: puzzle.map(v => v > 0), vals: puzzle.slice(), notes: Array(81).fill(0),
-    history: [], sel: -1, notesMode: false, busy: false, anchor: Date.now() - r.elapsedSec * 1000,
-    hl: CFG.highlightLevels.indexOf(r.level) >= 0
-  };
-  const saved = store.get('contest_game');
-  if (saved && saved.game === 'sudoku' && saved.token === r.token && saved.vals && saved.vals.length === 81) {
-    for (let i = 0; i < 81; i++) if (!game.given[i]) {
-      const v = saved.vals[i]; game.vals[i] = (v >= 0 && v <= 9) ? v : 0;
-      game.notes[i] = saved.notes && saved.notes[i] ? saved.notes[i] : 0;
-    }
-  }
-  persist();
-  buildBoard();
-  $('gLevel').textContent = LV[r.level].icon + ' ' + LV[r.level].label;
-  $('tNotes').textContent = '✏️ Notes: off'; $('tNotes').classList.remove('on');
-  $('btnSubmit').disabled = false; $('btnSubmit').textContent = 'Submit solution';
-  render();
-  show('game');
-  startTimer('gTimer', () => game.anchor);
-}
-
-function persist() {
-  if (!game) return;
-  store.set('contest_game', { game: 'sudoku', token: game.token, level: game.level, vals: game.vals, notes: game.notes });
-}
-
-function conflicts() {
-  const bad = new Set(); if (!game.hl) return bad;
-  for (let i = 0; i < 81; i++) {
-    const v = game.vals[i]; if (!v || game.given[i]) continue;
-    for (const p of PEERS[i]) if (game.vals[p] === v) { bad.add(i); break; }
-  }
-  return bad;
-}
-
-function render() {
-  const bad = conflicts();
-  const selV = game.sel >= 0 ? game.vals[game.sel] : 0;
-  const peers = game.sel >= 0 ? PEERS[game.sel] : new Set();
-  const counts = Array(10).fill(0);
-  for (let i = 0; i < 81; i++) {
-    const v = game.vals[i], c = cells[i];
-    counts[v]++;
-    let cls = 'cell c' + (i % 9) + ' r' + Math.floor(i / 9);
-    if (game.given[i]) cls += ' given';
-    if (peers.has(i)) cls += ' peer';
-    if (selV && v === selV && i !== game.sel) cls += ' same';
-    if (i === game.sel) cls += ' sel';
-    if (bad.has(i)) cls += ' bad';
-    c.className = cls;
-    if (v) c.textContent = v;
-    else if (game.notes[i]) {
-      c.innerHTML = '<div class="notes">' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => '<i>' + (game.notes[i] & (1 << (d - 1)) ? d : '') + '</i>').join('') + '</div>';
-    } else c.textContent = '';
-  }
-  for (let d = 1; d <= 9; d++) {
-    const b = $('n' + d), left = 9 - counts[d];
-    b.querySelector('small').textContent = left > 0 ? left : '✓';
-    b.disabled = left <= 0 && !(game.sel >= 0 && game.vals[game.sel] === d);
-  }
-}
-
-function snapshot() {
-  game.history.push({ v: game.vals.slice(), n: game.notes.slice() });
-  if (game.history.length > 300) game.history.shift();
-}
-function input(d) {
-  if (!game || game.sel < 0) { toast('Tap a cell first'); return; }
-  const i = game.sel; if (game.given[i]) { toast('That number is part of the puzzle'); return; }
-  if (game.notesMode) {
-    if (game.vals[i]) { toast('Erase the number to add notes'); return; }
-    snapshot(); game.notes[i] ^= 1 << (d - 1);
-  } else {
-    snapshot();
-    if (game.vals[i] === d) game.vals[i] = 0;
-    else {
-      game.vals[i] = d; game.notes[i] = 0;
-      PEERS[i].forEach(p => { if (!game.vals[p]) game.notes[p] &= ~(1 << (d - 1)); });
-    }
-  }
-  persist(); render();
-}
-$('tErase').onclick = () => {
-  if (!game || game.sel < 0 || game.given[game.sel]) return;
-  snapshot(); game.vals[game.sel] = 0; game.notes[game.sel] = 0; persist(); render();
-};
-$('tUndo').onclick = () => {
-  if (!game || !game.history.length) return;
-  const h = game.history.pop(); game.vals = h.v; game.notes = h.n; persist(); render();
-};
-$('tNotes').onclick = () => {
-  game.notesMode = !game.notesMode;
-  $('tNotes').classList.toggle('on', game.notesMode);
-  $('tNotes').textContent = '✏️ Notes: ' + (game.notesMode ? 'on' : 'off');
-};
-document.addEventListener('keydown', e => {
-  if (!game || !$('game').classList.contains('active')) return;
-  if (e.key >= '1' && e.key <= '9') input(+e.key);
-  else if (e.key === 'Backspace' || e.key === 'Delete' || e.key === '0') $('tErase').onclick();
-  else if (game.sel >= 0 && e.key.indexOf('Arrow') === 0) {
-    const m = { ArrowUp: -9, ArrowDown: 9, ArrowLeft: -1, ArrowRight: 1 }[e.key];
-    const n = game.sel + m; if (n >= 0 && n < 81 && !(m === 1 && game.sel % 9 === 8) && !(m === -1 && game.sel % 9 === 0)) { game.sel = n; render(); }
-    e.preventDefault();
-  }
-});
-
-$('btnSubmit').onclick = async () => {
-  if (!game || game.busy) return;
-  const empty = game.vals.filter(v => !v).length;
-  if (empty) { toast(empty + ' cell' + (empty > 1 ? 's are' : ' is') + ' still empty'); return; }
-  game.busy = true; $('btnSubmit').disabled = true; $('btnSubmit').textContent = 'Checking…';
-  const r = await api('submit', { token: game.token, grid: game.vals.join('') });
-  game.busy = false; $('btnSubmit').disabled = false; $('btnSubmit').textContent = 'Submit solution';
-  if (!r.ok) { toast(r.error, 4500); if (r.ended) { stopTimer(); store.del('contest_game'); refreshMenu(); } return; }
-  if (!r.correct) {
-    shake('board');
-    toast('Not correct yet. Look for repeated numbers — your timer is still running ⏱', 4500);
-    return;
-  }
-  stopTimer(); store.del('contest_game');
-  showResult(r);
-};
-
-$('btnQuit').onclick = () => {
-  if (!game || game.busy) return;
-  confirmBox('Quit this game?', 'It will be recorded as a lost game and you cannot play this level again. Your other levels and games stay open.', 'Quit game', async () => {
-    game.busy = true;
-    const r = await api('quit', { token: game.token });
-    game.busy = false;
-    if (!r.ok) { toast(r.error, 4500); return; }
-    stopTimer(); store.del('contest_game');
-    toast('Game recorded as lost. Choose another level or game.', 4000);
-    refreshMenu();
+/* ===================== GAME MODULES (loaded on first tap) ===================== */
+// To add a game: write g-<name>.js, add one line here, and add its entries to GAMEINFO, LVDESC and GAMECOL.
+// Each module defines setup<Name>(r) and is told nothing else: it receives the start payload from the server.
+const GAMEFILES = { sudoku: ["g-sudoku.js"], puzzle: ["g-chess.js"], vs: ["g-chess.js"], crossword: ["g-crossword.js"], river: ["river-core.js", "g-river.js"] };
+const GAMESTART = { sudoku: r => setupGame(r), puzzle: r => setupChess(r), vs: r => setupChess(r), crossword: r => setupCrossword(r), river: r => setupRiver(r) };
+const GAMELOAD = {};
+function loadScript(f) {
+  if (!GAMELOAD[f]) GAMELOAD[f] = new Promise((ok, bad) => {
+    const t = document.createElement("script"); t.src = f + "?v=1"; t.onload = ok;
+    t.onerror = () => { delete GAMELOAD[f]; bad(new Error("Could not load " + f)); };
+    document.head.appendChild(t);
   });
-};
-
-/* ===================== CHESS ===================== */
-const GLYPH = ['', '♟', '♞', '♝', '♜', '♛', '♚'].map(g => g ? g + '\uFE0E' : '');
-
-function buildChessBoard() {
-  const b = $('cboard'); b.innerHTML = '';
-  for (let v = 0; v < 64; v++) {
-    const d = el('button', 'sq'); d.type = 'button';
-    d.onclick = () => onSq(cg.flip ? 63 - v : v);
-    b.appendChild(d);
-  }
+  return GAMELOAD[f];
 }
-
-function setupChess(r) {
-  curGame = r.game; lastLevel = r.level; curToken = r.token;
-  const isVs = r.game === 'vs';
-  const fen = isVs ? Chess.START_FEN : r.fen;
-  cg = { game: r.game, token: r.token, level: r.level, fen, pos: Chess.fromFen(fen), flip: false, sel: -1, targets: [], last: null,
-    moves: [], replies: [], busy: false, over: false, anchor: Date.now() - r.elapsedSec * 1000, maxMoves: r.maxMoves || 0,
-    seed: Chess.seedFromString(r.token), wrong: 0, pending: null, goal: r.goal || '' };
-  cg.color = cg.pos.turn; cg.flip = cg.color < 0;
-  const saved = store.get('contest_game');
-  if (saved && saved.game === r.game && saved.token === r.token && Array.isArray(saved.moves)) {
-    try { // replay what this student already played
-      for (let i = 0; i < saved.moves.length; i++) {
-        const m = Chess.findMove(cg.pos, saved.moves[i]); if (!m) throw 0;
-        cg.pos.make(m); cg.moves.push(saved.moves[i]);
-        const rp = saved.replies[i], rm = rp ? Chess.findMove(cg.pos, rp) : 0; if (!rm) throw 0;
-        cg.pos.make(rm); cg.replies.push(rp); cg.last = [rm & 63, (rm >> 6) & 63];
-      }
-      cg.wrong = saved.wrong || 0;
-    } catch (e) { cg.pos = Chess.fromFen(fen); cg.moves = []; cg.replies = []; cg.last = null; }
-  }
-  buildChessBoard();
-  $('cLevel').textContent = GAMEINFO[r.game].icon + ' ' + LV[r.level].label;
-  $('cInfo').textContent = isVs ? 'You are White · checkmate within ' + cg.maxMoves + ' moves'
-    : (cg.color > 0 ? 'White' : 'Black') + ' to play · ' + cg.goal;
-  $('cReset').style.display = isVs ? 'none' : 'block';
-  $('cResign').style.display = isVs ? 'block' : 'none';
-  $('btnVsRetry').style.display = 'none';
-  $('cHint').textContent = isVs ? 'Tap a piece, then tap where it should go. The clock keeps running if you close the page.'
-    : 'Tap a piece, then its destination. A wrong move adds ' + CFG.penalty + ' seconds to your time.';
-  setChessStatus();
-  renderChess();
-  show('chess');
-  startTimer('cTimer', () => cg.anchor);
+async function ensureGame(g) {
+  const fs = GAMEFILES[g];
+  if (!fs) throw new Error("Unknown game");
+  for (const f of fs) await loadScript(f);
 }
-
-function setChessStatus(msg) {
-  if (msg) { $('cStatus').textContent = msg; return; }
-  let t = cg.pos.inCheck() ? 'Check! ' : '';
-  if (cg.game === 'vs') t += 'Your move · move ' + (cg.moves.length + 1) + ' of ' + cg.maxMoves;
-  else t += 'Your move' + (cg.wrong ? ' · penalty so far +' + (cg.wrong * CFG.penalty) + 's' : '');
-  $('cStatus').textContent = t;
-}
-
-function renderChess() {
-  const sqs = $('cboard').children, pos = cg.pos;
-  const tgt = {}; cg.targets.forEach(m => { tgt[(m >> 6) & 63] = true; });
-  const kingSq = pos.inCheck() ? pos.ksq[pos.turn > 0 ? 0 : 1] : -1;
-  for (let v = 0; v < 64; v++) {
-    const s = cg.flip ? 63 - v : v, f = s & 7, rk = s >> 3, p = pos.b[s];
-    const d = sqs[v];
-    let cls = 'sq ' + (((f + rk) & 1) === 0 ? 'l' : 'd');
-    if (cg.last && (cg.last[0] === s || cg.last[1] === s)) cls += ' last';
-    if (s === kingSq) cls += ' chk';
-    if (s === cg.sel) cls += ' sel';
-    if (tgt[s] && p) cls += ' cap';
-    d.className = cls;
-    let h = '';
-    if (p) h += '<span class="pc ' + (p > 0 ? 'w' : 'b') + '">' + GLYPH[p > 0 ? p : -p] + '</span>';
-    if (tgt[s] && !p) h += '<i class="dot"></i>';
-    const lastRow = cg.flip ? rk === 0 : rk === 7, firstCol = cg.flip ? f === 7 : f === 0;
-    if (lastRow) h += '<span class="cf">' + 'abcdefgh'[f] + '</span>';
-    if (firstCol) h += '<span class="cr">' + (8 - rk) + '</span>';
-    d.innerHTML = h;
-  }
-}
-
-function onSq(s) {
-  if (!cg || cg.busy || cg.over) return;
-  const t = cg.targets.filter(m => ((m >> 6) & 63) === s);
-  if (cg.sel >= 0 && t.length) { if (t.length > 1) askPromo(t); else playMove(t[0]); return; }
-  const p = cg.pos.b[s];
-  if (p !== 0 && p * cg.color > 0 && cg.pos.turn === cg.color) {
-    cg.sel = s; cg.targets = cg.pos.legalMoves().filter(m => (m & 63) === s);
-  } else { cg.sel = -1; cg.targets = []; }
-  renderChess();
-}
-
-function askPromo(moves) {
-  const box = $('promoBtns'); box.innerHTML = '';
-  moves.forEach(m => {
-    const b = el('button'); const pt = (m >> 12) & 7;
-    b.innerHTML = '<span class="pc ' + (cg.color > 0 ? 'w' : 'b') + '">' + GLYPH[pt] + '</span>';
-    b.onclick = () => { $('promo').classList.remove('on'); playMove(m); };
-    box.appendChild(b);
-  });
-  $('promo').classList.add('on');
-}
-
-function persistChess() {
-  store.set('contest_game', { game: cg.game, token: cg.token, level: cg.level, moves: cg.moves, replies: cg.replies, wrong: cg.wrong });
-}
-
-async function playMove(m) {
-  cg.sel = -1; cg.targets = [];
-  const u = Chess.uci(m), prevLast = cg.last;
-  cg.pos.make(m); cg.moves.push(u); cg.last = [m & 63, (m >> 6) & 63];
-  if (cg.game === 'puzzle') return puzzleStep(prevLast);
-  return vsStep();
-}
-
-async function puzzleStep(prevLast) {
-  cg.busy = true; setChessStatus('Checking your move…'); renderChess();
-  const r = await api('chessMove', { token: cg.token, moves: cg.moves });
-  const undo = () => { cg.pos.unmake(); cg.moves.pop(); cg.last = prevLast; };
-  if (!r.ok) { undo(); cg.busy = false; setChessStatus(); renderChess(); toast(r.error, 4000); return; }
-  if (r.status === 'wrong') {
-    undo(); cg.wrong = r.wrongCount; persistChess();
-    shake('cboard'); toast('Not the right move — +' + CFG.penalty + ' seconds penalty', 3500);
-  } else if (r.status === 'continue') {
-    renderChess(); await sleep(450);
-    const rm = Chess.findMove(cg.pos, r.reply);
-    cg.pos.make(rm); cg.replies.push(r.reply); cg.last = [rm & 63, (rm >> 6) & 63]; persistChess();
-  } else if (r.status === 'solved') {
-    cg.over = true; renderChess(); stopTimer(); store.del('contest_game');
-    setChessStatus('Checkmate! ✔'); await sleep(500); showResult(r); return;
-  }
-  cg.busy = false; setChessStatus(); renderChess();
-}
-
-async function vsStep() {
-  const st = Chess.status(cg.pos);
-  renderChess();
-  if (st === 'checkmate') { cg.over = true; setChessStatus('Checkmate! You win ♛'); return finishVs('win'); }
-  if (st) { cg.over = true; return finishVs('draw'); }
-  if (cg.moves.length >= cg.maxMoves) { cg.over = true; return finishVs('limit'); }
-  cg.busy = true; setChessStatus('Computer is thinking…'); await sleep(60);
-  const em = Chess.engineMove(cg.pos, cg.level, cg.seed, cg.moves.length - 1);
-  await sleep(250);
-  cg.pos.make(em); cg.replies.push(Chess.uci(em)); cg.last = [em & 63, (em >> 6) & 63];
-  const st2 = Chess.status(cg.pos);
-  renderChess();
-  if (st2) { cg.over = true; return finishVs(st2 === 'checkmate' ? 'lost' : 'draw'); }
-  persistChess(); cg.busy = false; setChessStatus(); renderChess();
-}
-
-async function finishVs(outcome) {
-  cg.pending = outcome; cg.busy = true;
-  $('btnVsRetry').style.display = 'none';
-  const win = outcome === 'win';
-  setChessStatus(win ? 'Checkmate! Verifying your win…' : 'Saving result…');
-  const r = await api('vsFinish', { token: cg.token, outcome: win ? 'win' : 'lost', moves: cg.moves, replies: cg.replies });
-  if (win) {
-    if (r.ok && r.status === 'solved') { stopTimer(); store.del('contest_game'); showResult(r); return; }
-    setChessStatus(r.error || 'Could not send your win.');
-    $('btnVsRetry').style.display = 'block';
-    return;
-  }
-  if (!r.ok) { setChessStatus(r.error); $('btnVsRetry').style.display = 'block'; return; }
-  stopTimer(); store.del('contest_game');
-  const why = { lost: 'Checkmate — the computer won this game.', draw: 'The game ended in a draw.', limit: 'You did not checkmate within ' + cg.maxMoves + ' moves.', resign: 'You resigned.' }[outcome];
-  const left = r.triesLeft != null ? r.triesLeft : 0;
-  if (left > 0) {
-    confirmBox('Game over', why + ' You have ' + left + (left === 1 ? ' try' : ' tries') + ' left at this level.', 'Try again',
-      () => startLevel('vs', cg.level, false), 'Back to menu');
-    confirmBox.onCancel = refreshMenu;
-  } else confirmBox('Game over', why + ' You have no tries left at this level.', 'Back to menu', refreshMenu, null);
-}
-$('btnVsRetry').onclick = () => finishVs(cg.pending || 'win');
-
-$('cReset').onclick = () => {
-  if (!cg || cg.game !== 'puzzle' || cg.busy || cg.over) return;
-  cg.pos = Chess.fromFen(cg.fen); cg.moves = []; cg.replies = []; cg.last = null; cg.sel = -1; cg.targets = [];
-  persistChess(); setChessStatus(); renderChess();
-};
-$('cResign').onclick = () => {
-  if (!cg || cg.game !== 'vs' || cg.busy || cg.over) return;
-  confirmBox('Resign this game?', 'This uses up one of your tries at this level.', 'Resign', () => { cg.over = true; finishVs('resign'); });
-};
-
-/* ===================== CROSSWORD ===================== */
-let xw = null;
-const XROWS = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
-
-function setupCrossword(r) {
-  curGame = 'crossword'; lastLevel = r.level; curToken = r.token;
-  const c = r.cw, N = c.R * c.C;
-  const words = [];
-  c.across.forEach(w => words.push({ dir: 0, n: w.n, r: w.r, c: w.c, len: w.len, clue: w.clue }));
-  c.down.forEach(w => words.push({ dir: 1, n: w.n, r: w.r, c: w.c, len: w.len, clue: w.clue }));
-  const wordAt = Array.from({ length: N }, () => [-1, -1]);
-  words.forEach((w, wi) => {
-    w.cells = [];
-    for (let k = 0; k < w.len; k++) { const i = (w.r + (w.dir ? k : 0)) * c.C + w.c + (w.dir ? 0 : k); w.cells.push(i); wordAt[i][w.dir] = wi; }
-  });
-  const nums = {}; c.nums.forEach(x => { nums[x[0] * c.C + x[1]] = x[2]; });
-  xw = { token: r.token, level: r.level, R: c.R, C: c.C, mask: c.mask.join('').split('').map(v => v === '1'), nums, words, wordAt,
-    letters: Array(N).fill(''), bad: new Set(), sel: -1, dir: 0, busy: false, penalty: r.penaltySec || 0,
-    anchor: Date.now() - r.elapsedSec * 1000, theme: r.theme };
-  const saved = store.get('contest_game');
-  if (saved && saved.game === 'crossword' && saved.token === r.token && Array.isArray(saved.letters) && saved.letters.length === N) {
-    xw.letters = saved.letters.map((v, i) => xw.mask[i] && /^[A-Z]$/.test(v) ? v : '');
-  }
-  // start on the first word
-  const first = xw.words.findIndex(w => w.dir === 0); selectWord(first >= 0 ? first : 0);
-  xBuild();
-  $('xLevel').textContent = GAMEINFO.crossword.icon + ' ' + LV[r.level].label;
-  $('xTheme').textContent = 'Theme: ' + (r.theme || '');
-  $('xCheck').textContent = '🔍 Check (+' + CFG.cwPenalty + 's)';
-  $('xSubmit').disabled = false; $('xSubmit').textContent = 'Submit crossword';
-  xPersist(); xRender();
-  show('cwx');
-  startTimer('xTimer', () => xw.anchor - xw.penalty * 1000);
-}
-
-function xPersist() { if (xw) store.set('contest_game', { game: 'crossword', token: xw.token, level: xw.level, letters: xw.letters }); }
-
-function xBuild() {
-  const g = $('xgrid'); g.innerHTML = '';
-  const gw = Math.min(innerWidth - 28, 452, xw.C * 46), px = gw / xw.C;
-  g.style.width = gw + 'px'; g.style.gridTemplateColumns = 'repeat(' + xw.C + ',1fr)';
-  g.style.fontSize = Math.max(14, Math.round(px * 0.55)) + 'px';
-  xw.cellEls = [];
-  for (let i = 0; i < xw.R * xw.C; i++) {
-    const b = el('button', 'xc' + (xw.mask[i] ? '' : ' blk')); b.type = 'button';
-    if (xw.mask[i]) {
-      if (xw.nums[i]) b.appendChild(el('span', 'xn', String(xw.nums[i])));
-      b.appendChild(el('span', 'xl'));
-      b.onclick = () => xTap(i);
-    } else b.disabled = true;
-    g.appendChild(b); xw.cellEls.push(b);
-  }
-  const kb = $('xkeys'); kb.innerHTML = '';
-  XROWS.forEach((row, ri) => {
-    const d = el('div', 'kr');
-    row.split('').forEach(ch => { const b = el('button', '', ch); b.type = 'button'; b.onclick = () => xType(ch); d.appendChild(b); });
-    if (ri === 2) { const b = el('button', 'w', '⌫'); b.type = 'button'; b.onclick = xBack; d.appendChild(b); }
-    kb.appendChild(d);
-  });
-  const L = $('xlist'); L.innerHTML = '';
-  [0, 1].forEach(dir => {
-    L.appendChild(el('h3', '', dir ? 'Down' : 'Across'));
-    xw.words.forEach((w, wi) => {
-      if (w.dir !== dir) return;
-      const b = el('button'); b.type = 'button'; b.dataset.w = wi;
-      b.appendChild(el('b', '', String(w.n))); b.appendChild(document.createTextNode(w.clue + ' (' + w.len + ')'));
-      b.onclick = () => { selectWord(wi); xRender(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
-      L.appendChild(b);
-    });
-  });
-}
-
-function selectWord(wi) {
-  const w = xw.words[wi]; xw.dir = w.dir;
-  const empty = w.cells.find(i => !xw.letters[i]);
-  xw.sel = empty !== undefined ? empty : w.cells[0];
-}
-function curWord() { const wi = xw.wordAt[xw.sel][xw.dir]; return wi >= 0 ? wi : xw.wordAt[xw.sel][1 - xw.dir]; }
-
-function xTap(i) {
-  if (xw.busy) return;
-  if (i === xw.sel) { if (xw.wordAt[i][1 - xw.dir] >= 0) xw.dir = 1 - xw.dir; }
-  else { xw.sel = i; if (xw.wordAt[i][xw.dir] < 0) xw.dir = 1 - xw.dir; }
-  xRender();
-}
-function xType(ch) {
-  if (!xw || xw.busy) return;
-  xw.letters[xw.sel] = ch; xw.bad.delete(xw.sel);
-  const wi = curWord(), w = xw.words[wi], pos = w.cells.indexOf(xw.sel);
-  if (xw.wordAt[xw.sel][xw.dir] < 0) xw.dir = w.dir;
-  if (pos < w.cells.length - 1) xw.sel = w.cells[pos + 1];
-  xPersist(); xRender();
-}
-function xBack() {
-  if (!xw || xw.busy) return;
-  const w = xw.words[curWord()], pos = w.cells.indexOf(xw.sel);
-  if (xw.letters[xw.sel]) { xw.letters[xw.sel] = ''; xw.bad.delete(xw.sel); }
-  else if (pos > 0) { xw.sel = w.cells[pos - 1]; xw.letters[xw.sel] = ''; xw.bad.delete(xw.sel); }
-  xPersist(); xRender();
-}
-function xStep(d) {
-  const wi = curWord(), n = xw.words.length, nx = (wi + d + n) % n;
-  selectWord(nx); xRender();
-}
-
-function xRender() {
-  const wi = curWord(), w = xw.words[wi], inWord = new Set(w.cells);
-  const doneWords = xw.words.map(x => x.cells.every(i => xw.letters[i]));
-  const doneCells = new Set(); // nothing is marked "correct" - only complete
-  xw.cellEls.forEach((b, i) => {
-    if (!xw.mask[i]) return;
-    b.className = 'xc' + (inWord.has(i) ? ' wd' : '') + (i === xw.sel ? ' sel' : '') + (xw.bad.has(i) ? ' bad' : '');
-    b.querySelector('.xl').textContent = xw.letters[i];
-  });
-  $('xclue').innerHTML = ''; const bb = el('b', '', w.n + ' ' + (w.dir ? 'Down' : 'Across')); $('xclue').appendChild(bb);
-  $('xclue').appendChild(document.createTextNode(w.clue + ' (' + w.len + ')'));
-  document.querySelectorAll('#xlist button').forEach(b => {
-    const k = Number(b.dataset.w); b.className = (k === wi ? 'on ' : '') + (doneWords[k] ? 'dn' : '');
-  });
-}
-
-function xGrid() { return xw.letters.map((v, i) => xw.mask[i] ? (v || '_') : '.').join(''); }
-
-$('xPrev').onclick = () => xStep(-1);
-$('xNext').onclick = () => xStep(1);
-document.addEventListener('keydown', e => {
-  if (!xw || !$('cwx').classList.contains('active') || e.ctrlKey || e.metaKey || e.altKey) return;
-  if (/^[a-zA-Z]$/.test(e.key)) { xType(e.key.toUpperCase()); e.preventDefault(); }
-  else if (e.key === 'Backspace') { xBack(); e.preventDefault(); }
-});
-$('xCheck').onclick = () => {
-  if (!xw || xw.busy) return;
-  if (!xw.letters.some((v, i) => v && xw.mask[i])) { toast('Type some letters first, then tap Check.'); return; }
-  confirmBox('Check your letters?', 'Wrong letters will turn red. Each Check adds ' + CFG.cwPenalty + ' seconds to your time.', 'Check now', async () => {
-    xw.busy = true;
-    const r = await api('cwCheck', { token: xw.token, grid: xGrid() });
-    xw.busy = false;
-    if (!r.ok) { toast(r.error, 4500); if (r.ended) { stopTimer(); store.del('contest_game'); refreshMenu(); } return; }
-    xw.penalty = r.penaltySec; xw.bad = new Set(r.wrong); xRender();
-    toast(r.wrong.length ? r.wrong.length + ' letter' + (r.wrong.length > 1 ? 's are' : ' is') + ' wrong (red) · +' + CFG.cwPenalty + 's'
-      : 'All the letters you typed so far are correct ✓ · +' + CFG.cwPenalty + 's', 4500);
-  });
-};
-$('xSubmit').onclick = async () => {
-  if (!xw || xw.busy) return;
-  const empty = xw.letters.filter((v, i) => xw.mask[i] && !v).length;
-  if (empty) { toast(empty + ' square' + (empty > 1 ? 's are' : ' is') + ' still empty'); return; }
-  xw.busy = true; $('xSubmit').disabled = true; $('xSubmit').textContent = 'Checking…';
-  const r = await api('cwSubmit', { token: xw.token, grid: xGrid() });
-  xw.busy = false; $('xSubmit').disabled = false; $('xSubmit').textContent = 'Submit crossword';
-  if (!r.ok) { toast(r.error, 4500); if (r.ended) { stopTimer(); store.del('contest_game'); refreshMenu(); } return; }
-  if (!r.correct) { shake('xgrid'); toast('Not correct yet. Re-read the clues, or use Check (+' + CFG.cwPenalty + 's) ⏱', 4500); return; }
-  stopTimer(); store.del('contest_game'); xw = null;
-  showResult(r);
-};
-$('xQuit').onclick = () => {
-  if (!xw || xw.busy) return;
-  confirmBox('Quit this crossword?', 'It will be recorded as a lost game and you cannot play this level again. Your other levels and games stay open.', 'Quit game', async () => {
-    xw.busy = true;
-    const r = await api('quit', { token: xw.token });
-    xw.busy = false;
-    if (!r.ok) { toast(r.error, 4500); return; }
-    stopTimer(); store.del('contest_game'); xw = null;
-    toast('Game recorded as lost. Choose another level or game.', 4000);
-    refreshMenu();
-  });
-};
 
 /* ===================== RESULT ===================== */
 function showResult(r) {
@@ -1246,10 +805,12 @@ function showResult(r) {
   $('rHead').textContent = 'Congratulations, ' + r.name.split(' ')[0] + '! 🎉';
   $('rLine').textContent = r.game === 'sudoku' ? 'You completed the ' + lvl + ' Sudoku in'
     : r.game === 'crossword' ? 'You completed the ' + lvl + ' crossword' + (r.theme ? ' (' + r.theme + ')' : '') + ' in'
+    : r.game === 'river' ? 'You ferried everyone across (' + lvl + ') in'
     : r.game === 'puzzle' ? 'You solved the ' + lvl + ' chess puzzle in'
     : 'You checkmated the computer (' + lvl + ') in';
   $('rTime').textContent = r.timeText;
-  $('rNote').textContent = r.penaltySec ? 'includes a +' + r.penaltySec + 's penalty for ' + (r.game === 'crossword' ? 'using Check' : 'wrong moves') : '';
+  if (r.game === 'river') $('rNote').textContent = r.moves + ' crossings (fewest possible: ' + r.best + ') · ' + r.mistakes + ' rule-breaking attempt' + (r.mistakes === 1 ? '' : 's') + (r.penaltySec ? ' · includes +' + r.penaltySec + 's penalty' : ' · no penalty, perfect!');
+  else $('rNote').textContent = r.penaltySec ? 'includes a +' + r.penaltySec + 's penalty for ' + (r.game === 'crossword' ? 'using Check' : 'wrong moves') : '';
   const rk = $('rRank');
   if (r.rank) { rk.style.display = 'inline-block'; rk.textContent = 'Rank #' + r.rank + ' of ' + r.total + ' · ' + GAMEINFO[r.game].label + ' · ' + lvl; } else rk.style.display = 'none';
   $('btnResBoard').style.display = CFG.leaderboard ? 'block' : 'none';
@@ -1286,7 +847,7 @@ function confetti() {
 
 /* ===================== LEADERBOARD ===================== */
 function openBoard(from) {
-  boardBack = from; boardGame = CFG.games.indexOf(curGame) >= 0 ? curGame : CFG.games[0]; boardLevel = lastLevel || 'easy';
+  boardBack = from; boardGame = CFG.games.indexOf(curGame) >= 0 ? curGame : CFG.games[0]; boardLevel = lastLevel || 'easy'; boardTheme = curTheme;
   show('board_s'); loadBoard(boardGame, boardLevel);
 }
 async function loadBoard(g, level) {
@@ -1301,9 +862,16 @@ async function loadBoard(g, level) {
     const t = el('button', 'tab' + (k === level ? ' on' : ''), LV[k].icon + ' ' + LV[k].label);
     t.onclick = () => loadBoard(g, k); tabs.appendChild(t);
   });
+  const tt = $('lbThemes'); tt.innerHTML = '';
+  const ths = CFG.cwThemes || [];
+  if (g === 'crossword' && ths.length) {
+    if (!boardTheme || ths.indexOf(boardTheme) < 0) boardTheme = ths[0];
+    if (ths.length > 1) ths.forEach(n => { const t = el('button', 'tab' + (n === boardTheme ? ' on' : ''), n); t.onclick = () => { boardTheme = n; loadBoard(g, level); }; tt.appendChild(t); });
+  }
+  const bt = g === 'crossword' ? boardTheme : null;
   const list = $('lbList'); list.innerHTML = ''; list.appendChild(el('p', 'hint center', 'Loading…'));
-  const r = await api('leaderboard', { game: g, level, email: USER ? USER.email : '' });
-  if (g !== boardGame || level !== boardLevel) return; // user switched tabs meanwhile
+  const r = await api('leaderboard', { game: g, level, theme: bt || undefined, email: USER ? USER.email : '' });
+  if (g !== boardGame || level !== boardLevel || bt !== (g === 'crossword' ? boardTheme : null)) return; // user switched tabs meanwhile
   list.innerHTML = '';
   if (!r.ok) { list.appendChild(el('p', 'hint center', r.error)); return; }
   if (r.hidden) { list.appendChild(el('p', 'hint center', 'The leaderboard is hidden for now.')); return; }
