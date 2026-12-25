@@ -1,0 +1,111 @@
+# MOULI's MINDVERSE brain-game hub - Setup Guide
+
+Frontend on GitHub Pages -> Backend on Google Apps Script -> Google Sheet + Slides + Gmail.
+
+## What goes where (one file per game)
+
+| Apps Script project (Extensions > Apps Script, one file each) | GitHub repo (all next to index.html, no folders) |
+|---|---|
+| `Code.gs` (core, always needed) | `index.html` (core, always needed) |
+| `Sudoku.gs` | `g-sudoku.js` |
+| `Chess.gs` + `ChessCore.gs` | `g-chess.js` + `chess-core.js` |
+| `Crossword.gs` | `g-crossword.js` |
+| `River.gs` + `RiverCore.gs` | `g-river.js` + `river-core.js` |
+| | `mindverse-logo.jpg`, your logo files |
+
+Each game's page file is downloaded only when a student taps that game, so the hub stays fast as games are added. Open the site with `?check=1` at the end of the address to see which files are found. If you do not want a game, leave out its files and remove its name from `GAMES_ENABLED` in the Config sheet.
+
+**Adding a game later:** write `<Game>.gs` and `g-<game>.js`, add one line to `gameMod_` in Code.gs and one line each to `GAMEFILES`, `GAMESTART`, `GAMEINFO`, `LVDESC` and `GAMECOL` in index.html. Nothing else changes.
+
+## River Crossing
+
+A touch game with an animated boat. Students tap travellers into the boat and tap **Go across**. Easy is the farmer with a wolf/fox/tiger, goat/hen/deer and cabbage/grain/grass. Moderate is two groups where one must never outnumber the other (3 to 5 each, boat of 2 or 3). Hard is jealous couples with a small boat. Every puzzle is generated fresh and checked by a solver, so it is always solvable and the fewest possible crossings is known.
+
+Breaking a rule shows what went wrong, undoes the move and adds `RIVER_PENALTY_SEC` seconds (default 10). Each crossing beyond the fewest possible adds the same. The server replays every attempt before accepting a finish. Ranking is by the final time. Turn it on by adding `river` to `GAMES_ENABLED` (run **Contest > 1. Set up / update sheets** once so the new Config row `RIVER_PENALTY_SEC` appears).
+
+## The other games
+| Game | How it works | Ranking |
+|---|---|---|
+| Sudoku | Easy / Moderate / Hard grid, one attempt per level. A student can **Quit**: the attempt is recorded as lost and that level closes for them (other levels and games stay open) | Time |
+| Chess puzzles | Easy = mate in 1, Moderate = mate in 2, Hard = mate in 3. One attempt per level. Each wrong move adds +10 seconds (Config: `PUZZLE_WRONG_PENALTY_SEC`) | Time + penalties |
+| Chess vs computer | Student plays White against a computer (Easy / Moderate / Hard). Win by checkmate within 50 moves. Up to 3 tries per level; a win ends play at that level | Time |
+
+| Crossword | Words and clues come from the **Crosswords** sheet for the active theme. A new grid is built automatically for every student (Easy about 6 words, Moderate about 10, Hard about 16). Touch keyboard. **Check** marks wrong letters but adds +30 seconds each time (`CROSSWORD_CHECK_PENALTY_SEC`). Quit is available | Time + Check penalties |
+
+Each game and level has its own leaderboard. Every win emails a certificate, once per attempt.
+
+## 1. Certificate template (Google Slides)
+1. Open your certificate in Google Slides (if it is a PNG/JPG, insert it as the slide background, then add text boxes).
+2. Type these placeholders exactly, each in ONE text box, with the same font style throughout the placeholder:
+   `{{NAME}}` `{{GAME}}` (e.g. "Chess vs Computer") `{{TIME}}` (07:42) `{{TIME_TEXT}}` `{{DATE}}` `{{LEVEL}}` `{{RANK}}`
+3. Every Config key also works: `{{INSTITUTE_NAME}}` `{{DEPARTMENT_NAME}}` `{{EVENT_NAME}}` `{{ORGANIZING_FACULTY}}`
+4. Copy the template ID from its URL: docs.google.com/presentation/d/**THIS_PART**/edit
+
+## 2. Google Sheet + backend
+1. Create a new Google Sheet with your Workspace account.
+2. Extensions > Apps Script. Delete the sample code, paste all of `Code.gs`. Then add one file per game from the table above (**+** next to Files > Script, name without `.gs`, paste the contents).
+3. Click **+** next to Files > Script, name it `ChessCore` (it becomes ChessCore.gs) and paste all of `ChessCore.gs`. **Both files are needed.**
+4. Project Settings > tick "Show appsscript.json manifest file", open it and paste `appsscript.json` (time zone Asia/Kolkata).
+5. Save, reload the Sheet. A **Contest** menu appears.
+6. Menu > **1. Set up / update sheets**. Approve the permissions. (Safe to repeat; it adds any missing Config rows.)
+7. Fill the **Config** sheet: institute, department, event, organising faculty, logos, CERTIFICATE_TEMPLATE_ID, etc.
+   `GAMES_ENABLED` (e.g. `sudoku,puzzle,vs`) switches games on or off.
+8. Puzzles:
+   - Sudoku: Menu > Sudoku: add 10 Easy / Moderate / Hard (repeat for more).
+   - Chess: open `starter_chess_puzzles.csv` and paste its rows (without the header) into the **ChessPuzzles** sheet, or use Menu > Chess: generate 10 ... puzzles.
+9. Menu > **Send me a test certificate** and check your inbox.
+
+## 3. Deploy the backend
+1. Deploy > New deployment > **Web app**. Execute as **Me**. Access **Anyone**.
+2. Copy the Web app URL (ends with `/exec`).
+3. After ANY later change to the scripts: Deploy > Manage deployments > edit > Version: **New version** > Deploy.
+
+## 4. Host the frontend on GitHub
+1. In `index.html` replace `PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE` with the URL from step 3.
+2. Create a GitHub repo and upload **index.html and every `g-*.js`, `chess-core.js`, `river-core.js`** (and logo files if used).
+3. Settings > Pages > Deploy from branch > main / root. Link: `https://<user>.github.io/<repo>/`.
+
+## Header logos
+Upload the logo files to the repo and set `LOGO_LEFT_URL` = `logo-left.png`, `LOGO_RIGHT_URL` = `logo-right.png` in Config
+(or use a full URL / a Drive file shared as "Anyone with the link").
+
+## Better chess puzzles (optional, recommended)
+Generated puzzles are fine for practice. For hand-tested quality use the free Lichess puzzle database:
+1. Download `lichess_db_puzzle.csv.zst` from database.lichess.org, decompress it.
+2. Run `python3 filter_lichess.py lichess_db_puzzle.csv -o lichess_selected.csv` (standard library only; options: `--per-level 60`).
+3. Paste the output into a sheet tab named **LichessImport** (columns PuzzleId, FEN, Moves, Rating, Themes, Level).
+4. Menu > **Chess: convert Lichess rows**. They are checked and added to ChessPuzzles.
+
+## Crossword (themes and occasions)
+1. Run Contest > **Set up / update sheets** (adds the Crosswords sheet and the two new Config rows).
+2. In Config, change `GAMES_ENABLED` to `sudoku,puzzle,vs,crossword` (existing events keep their old list until you do this).
+3. Open the **Crosswords** sheet and add rows: Theme | Answer | Clue | Active. `starter_crossword_words.csv` has three sample themes (General Knowledge, Science Day, Computer Science) that you can paste in.
+   - Answer: letters A-Z only, 3 to 14 long (spaces and hyphens are removed, so "ICE CREAM" becomes ICECREAM).
+   - Each theme needs at least 12 words for Hard, 8 for Moderate and 5 for Easy. Aim for 20 or more so every student gets a different grid.
+4. In Config set `CROSSWORD_THEME`:
+   - one theme, e.g. `Science Day` (everyone plays it, no choice screen);
+   - several themes separated by commas, e.g. `Science Day, General Knowledge` (students pick a theme first);
+   - or `ALL` to offer every theme in the Crosswords sheet. A theme is shown only if it has at least 5 words.
+   Names must match the Theme column (capital letters do not matter). Each theme has its own levels, attempts and leaderboard.
+5. Menu > **Crossword: check my words and preview a layout** shows how many usable words each theme has.
+6. The certificate template can use `{{THEME}}` for the occasion name.
+
+## Attempts per level
+`MAX_ATTEMPTS_PER_LEVEL` in Config controls Sudoku and Crossword (per theme). `1` = one chance per level, and a quit closes the level (use this for a ranked competition). `10` = students can quit or replay up to 10 times; the leaderboard keeps each student's best time. Chess vs computer uses `CHESS_VS_MAX_TRIES`.
+
+## Running the event
+- **Config** controls every heading, certificate text, open/close, event code, email domain, tries, leaderboard.
+  Changes apply within about a minute (or Menu > Apply Config / Puzzle changes now).
+- **Attempts** shows each participant: game, level, time, wrong moves, certificate status.
+- Menu > Resend failed / pending certificates if any email failed. Set COMPETITION_OPEN to FALSE to end.
+
+## Good to know
+- Solutions and puzzle lines never reach the phone. The server checks every move and measures time.
+- Vs-computer wins are replayed on the server (the computer's replies are deterministic, seeded per game), so a win takes a few seconds to confirm.
+  If a genuine win is ever rejected on some phone, set `CHESS_VS_STRICT` to FALSE (the server then accepts legal replies).
+- Optional time limit: set `SUDOKU_MAX_MINUTES` in Config (e.g. 45). An unfinished Sudoku older than that is recorded as lost. Blank = no limit. If you updated from an older version, run "Set up / update sheets" to add this row.
+- Quit / expired games appear in Attempts with status LOST (column Moves says QUIT or TIME LIMIT). To give a student another chance, delete that row.
+- Sudoku difficulty comes from clue count (about 44 / 34 / 26).
+- Apps Script handles about 30 simultaneous requests; stagger starts by a minute or two for large groups.
+- Workspace for Education sends up to about 1,500 emails per day.
+- Test the whole flow with your own email first, then clear the test rows in Attempts.
