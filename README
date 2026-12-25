@@ -19,7 +19,7 @@ Each game's page file is downloaded only when a student taps that game, so the h
 
 ## River Crossing
 
-A touch game with an animated boat. Students tap travellers into the boat and tap **Go across**. Easy is the farmer with a wolf/fox/tiger, goat/hen/deer and cabbage/grain/grass. Moderate is two groups where one must never outnumber the other (3 to 5 each, boat of 2 or 3). Hard is jealous couples with a small boat. Every puzzle is generated fresh and checked by a solver, so it is always solvable and the fewest possible crossings is known.
+A touch game with an animated boat. Students tap travellers into the boat and tap **Go across**. Easy mixes five different ferry puzzles (a classic farmer puzzle, two hunters and one prey, one hunter and two prey, and two bigger 5-item boats) with several animal skins. Moderate is two groups where one must never outnumber the other: 6 sizes (3 to 6 each, boat of 2 to 5) and 5 skins. Hard is jealous couples (4 sizes) or the family, policeman and thief puzzle (17 crossings). Every puzzle is generated fresh and checked by a solver, so it is always solvable and the fewest possible crossings is known.
 
 Breaking a rule shows what went wrong, undoes the move and adds `RIVER_PENALTY_SEC` seconds (default 10). Each crossing beyond the fewest possible adds the same. The server replays every attempt before accepting a finish. Ranking is by the final time. Turn it on by adding `river` to `GAMES_ENABLED` (run **Contest > 1. Set up / update sheets** once so the new Config row `RIVER_PENALTY_SEC` appears).
 
