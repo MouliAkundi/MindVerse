@@ -24,6 +24,11 @@ var River = (function () {
       p.push({ id: 1, role: 'pred', name: t.pred[0], emoji: t.pred[1], rower: false });
       p.push({ id: 2, role: 'prey', name: t.prey[0], emoji: t.prey[1], rower: false });
       p.push({ id: 3, role: 'plant', name: t.plant[0], emoji: t.plant[1], rower: false });
+    } else if (spec.kind === 'graph') {
+      for (i = 0; i < spec.items.length; i++) p.push({ id: i, role: i === 0 ? 'rower' : 'x', name: spec.items[i][0], emoji: spec.items[i][1], rower: i === 0 });
+    } else if (spec.kind === 'family') {
+      var F = [['Father', '\uD83D\uDC68', 1], ['Mother', '\uD83D\uDC69', 1], ['Police', '\uD83D\uDC6E', 1], ['Thief', '\uD83E\uDD77', 0], ['Son 1', '\uD83D\uDC66', 0], ['Son 2', '\uD83D\uDC66', 0], ['Girl 1', '\uD83D\uDC67', 0], ['Girl 2', '\uD83D\uDC67', 0]];
+      for (i = 0; i < F.length; i++) p.push({ id: i, role: ['father', 'mother', 'police', 'thief', 'son', 'son', 'girl', 'girl'][i], name: F[i][0], emoji: F[i][1], rower: !!F[i][2] });
     } else if (spec.kind === 'mc') {
       for (i = 0; i < spec.n; i++) p.push({ id: i, role: 'a', name: spec.theme.a[0] + ' ' + (i + 1), emoji: spec.theme.a[1], rower: true });
       for (i = 0; i < spec.n; i++) p.push({ id: spec.n + i, role: 'b', name: spec.theme.b[0] + ' ' + (i + 1), emoji: spec.theme.b[1], rower: true });
@@ -45,6 +50,22 @@ var River = (function () {
       if (bank & 1) return null; // the farmer is there
       if ((bank & 2) && (bank & 4)) return 'The ' + t.pred[0] + ' ' + t.verb + ' the ' + t.prey[0] + '!';
       if ((bank & 4) && (bank & 8)) return 'The ' + t.prey[0] + ' ' + t.verb + ' the ' + t.plant[0] + '!';
+      return null;
+    }
+    if (spec.kind === 'graph') {
+      if (bank & 1) return null;
+      for (i = 0; i < spec.rules.length; i++) {
+        var q = spec.rules[i];
+        if ((bank >> q[0] & 1) && (bank >> q[1] & 1)) return 'The ' + spec.items[q[0]][0] + ' ' + q[2] + ' the ' + spec.items[q[1]][0] + '!';
+      }
+      return null;
+    }
+    if (spec.kind === 'family') {
+      var f = bank & 1, m = bank >> 1 & 1, po = bank >> 2 & 1, th = bank >> 3 & 1, sons = (bank >> 4 & 1) + (bank >> 5 & 1), girls = (bank >> 6 & 1) + (bank >> 7 & 1);
+      var others = (f + m + po + sons + girls);
+      if (th && !po && others > 0) return 'The Thief cannot be left with the family without the Policeman!';
+      if (f && !m && girls) return 'The Father cannot be with the girls without the Mother!';
+      if (m && !f && sons) return 'The Mother cannot be with the sons without the Father!';
       return null;
     }
     n = spec.n;
@@ -133,13 +154,35 @@ var River = (function () {
 
   function pick(arr, rnd) { return arr[Math.floor(rnd() * arr.length) % arr.length]; }
 
+  // Easy puzzles built from "who may not be left with whom" rules. Item 0 is always the rower.
+  var G_ROWER = ['Farmer', '\uD83E\uDDD1\u200D\uD83C\uDF3E'];
+  var GRAPH_SHAPES = [
+    { cap: 2, rules: [[1, 3], [2, 3]], skins: [[['Wolf', '\uD83D\uDC3A'], ['Fox', '\uD83E\uDD8A'], ['Hen', '\uD83D\uDC14']], [['Tiger', '\uD83D\uDC2F'], ['Lion', '\uD83E\uDD81'], ['Deer', '\uD83E\uDD8C']], [['Cat', '\uD83D\uDC31'], ['Dog', '\uD83D\uDC36'], ['Rabbit', '\uD83D\uDC30']]] },
+    { cap: 2, rules: [[1, 2], [1, 3]], skins: [[['Wolf', '\uD83D\uDC3A'], ['Goat', '\uD83D\uDC10'], ['Sheep', '\uD83D\uDC11']], [['Fox', '\uD83E\uDD8A'], ['Hen', '\uD83D\uDC14'], ['Duck', '\uD83E\uDD86']], [['Cat', '\uD83D\uDC31'], ['Mouse', '\uD83D\uDC2D'], ['Bird', '\uD83D\uDC26']]] },
+    { cap: 3, rules: [[1, 2], [2, 3], [4, 2]], skins: [[['Wolf', '\uD83D\uDC3A'], ['Goat', '\uD83D\uDC10'], ['Cabbage', '\uD83E\uDD6C'], ['Lion', '\uD83E\uDD81']], [['Fox', '\uD83E\uDD8A'], ['Hen', '\uD83D\uDC14'], ['Grain', '\uD83C\uDF3E'], ['Cat', '\uD83D\uDC31']]] },
+    { cap: 3, rules: [[1, 2], [1, 3], [1, 4]], skins: [[['Wolf', '\uD83D\uDC3A'], ['Goat', '\uD83D\uDC10'], ['Sheep', '\uD83D\uDC11'], ['Cow', '\uD83D\uDC04']], [['Fox', '\uD83E\uDD8A'], ['Hen', '\uD83D\uDC14'], ['Duck', '\uD83E\uDD86'], ['Chick', '\uD83D\uDC24']]] }
+  ];
+  var MC_SIZES = [[3, 2], [4, 3], [5, 3], [5, 4], [6, 4], [6, 5]];
+  var MC_MORE = [{ a: ['Wizard', '\uD83E\uDDD9'], b: ['Dragon', '\uD83D\uDC09'] }, { a: ['Guard', '\uD83D\uDC82'], b: ['Ogre', '\uD83D\uDC79'] }];
+  var JH_SIZES = [[3, 2], [4, 3], [5, 3], [5, 4]];
+
   // level -> spec (always solvable; spec.best = fewest possible crossings)
   function makeSpec(level, rnd) {
     rnd = rnd || Math.random;
     var spec;
-    if (level === 'easy') spec = { kind: 'farm', cap: 2, theme: pick(FARM_THEMES, rnd) };
-    else if (level === 'moderate') { var c = pick([[3, 2], [4, 3], [5, 3]], rnd); spec = { kind: 'mc', n: c[0], cap: c[1], theme: pick(MC_THEMES, rnd) }; }
-    else { var d = pick([[3, 2], [4, 3]], rnd); spec = { kind: 'jh', n: d[0], cap: d[1] }; }
+    if (level === 'easy') {
+      if (rnd() < 0.25) spec = { kind: 'farm', cap: 2, theme: pick(FARM_THEMES, rnd) };
+      else {
+        var sh = pick(GRAPH_SHAPES, rnd), sk = pick(sh.skins, rnd), items = [G_ROWER].concat(sk);
+        spec = { kind: 'graph', cap: sh.cap, items: items, rules: sh.rules.map(function (r) { return [r[0], r[1], 'ate']; }) };
+        // wording: predators "eat", plants "get eaten" - the same word works for every skin
+      }
+    } else if (level === 'moderate') { var c = pick(MC_SIZES, rnd); spec = { kind: 'mc', n: c[0], cap: c[1], theme: pick(MC_THEMES.concat(MC_MORE), rnd) }; }
+    else {
+      var h = Math.floor(rnd() * (JH_SIZES.length + 1));
+      if (h === JH_SIZES.length) spec = { kind: 'family', cap: 2 };
+      else spec = { kind: 'jh', n: JH_SIZES[h][0], cap: JH_SIZES[h][1] };
+    }
     var sol = solve(spec);
     if (!sol) return makeSpec(level, rnd);
     spec.best = sol.moves;
