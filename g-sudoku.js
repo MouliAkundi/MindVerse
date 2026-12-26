@@ -28,6 +28,7 @@ function buildBoard() {
 }
 
 function setupGame(r) {
+  $('btnQuit').textContent = quitLabel();
   curGame = 'sudoku'; lastLevel = r.level; curToken = r.token;
   const puzzle = r.puzzle.split('').map(Number);
   game = {
@@ -162,7 +163,7 @@ $('btnQuit').onclick = () => {
     game.busy = false;
     if (!r.ok) { toast(r.error, 4500); return; }
     stopTimer(); store.del('contest_game');
-    sfx('lose'); toast(CFG.attempts > 1 ? 'Game recorded as lost. You can start again.' : 'Game recorded as lost. Choose another level or game.', 4000);
+    if (r.answer) { sfx('lose'); await openAnswer(r.answer); return; } sfx('lose'); toast(CFG.attempts > 1 ? 'Game recorded as lost. You can start again.' : 'Game recorded as lost. Choose another level or game.', 4000);
     refreshMenu(CFG.attempts > 1);
   });
 };
