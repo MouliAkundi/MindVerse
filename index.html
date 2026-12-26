@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#4338ca">
 <link rel="icon" href="data:,">
-<title>Mouli's MINDVERSE</title>
+<title>Brain Games Challenge</title>
 <style>
 :root{--p:#4f46e5;--p2:#7c3aed;--bg:#f1f2fb;--card:#fff;--ink:#1e1b4b;--mut:#6b7280;--line:#cfd2e8;--thick:#312e81;
 --sel:#c7d2fe;--peer:#eef0ff;--same:#ddd6fe;--err:#dc2626;--ok:#16a34a}
@@ -376,6 +376,7 @@ border:2px solid rgba(255,255,255,.55);color:#fff}
   <div class="tools" style="grid-template-columns:1fr">
     <button class="tool" id="cReset">↺ Reset puzzle position</button>
     <button class="tool" id="cResign">🏳 Resign</button>
+    <button class="tool" id="cQuit" style="display:none">🚪 Quit and show the answer</button>
   </div>
   <button class="btn sm" id="btnVsRetry" style="display:none">Send result again</button>
   <p class="hint center" id="cHint"></p>
@@ -483,7 +484,7 @@ function paint(g) {
 }
 function show(id) {
   const PLAY = ['game', 'chess', 'cwx', 'rv', 'hn']; // screens a game module owns
-  paint(['levels', 'themes', 'result'].concat(PLAY).indexOf(id) >= 0 ? curGame : id === 'board_s' ? boardGame : 'sudoku');
+  paint(['levels', 'themes', 'result', 'ans'].concat(PLAY).indexOf(id) >= 0 ? curGame : id === 'board_s' ? boardGame : 'sudoku');
   document.body.classList.toggle('playing', PLAY.indexOf(id) >= 0);
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id));
   if (id !== 'result') { const cf = $('confetti'); if (cf) cf.style.display = 'none'; }
@@ -680,7 +681,10 @@ $('btnGmBoard').onclick = () => openBoard('games');
 $('btnGmBack').onclick = () => show('home');
 
 let curTheme = null, boardTheme = null;
-function quitText() { return CFG.attempts > 1 ? 'This game will be recorded as lost and counts as one of your ' + CFG.attempts + ' attempts on this level. You can start again afterwards.' : 'It will be recorded as a lost game and you cannot play this level again. Your other levels and games stay open.'; }
+function quitLabel() { return CFG.reveal ? '🚪 Quit and show the answer' : '🚪 Quit this game'; }
+function ansDone() { stopTimer(); toast(CFG.attempts > 1 ? 'Game recorded as lost. You can start again.' : 'Game recorded as lost. Choose another level or game.', 4000); refreshMenu(CFG.attempts > 1); }
+async function openAnswer(a) { await loadScript('g-answer.js'); return showAnswer(a); }
+function quitText() { return (CFG.reveal ? 'The correct answer will be shown. ' : '') + (CFG.attempts > 1 ? 'This game will be recorded as lost and counts as one of your ' + CFG.attempts + ' attempts on this level. You can start again afterwards.' : 'It will be recorded as a lost game and you cannot play this level again. Your other levels and games stay open.'); }
 function themesOf() { return (REG.crossword && REG.crossword.themes) || []; }
 function openGame() {
   if (curGame === 'crossword') {
