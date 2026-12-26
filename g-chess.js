@@ -36,13 +36,15 @@ function setupChess(r) {
     : (cg.color > 0 ? 'White' : 'Black') + ' to play · ' + cg.goal;
   $('cReset').style.display = isVs ? 'none' : 'block';
   $('cResign').style.display = isVs ? 'block' : 'none';
+  $('cQuit').style.display = (!isVs && CFG.reveal) ? 'block' : 'none'; $('cQuit').textContent = '🚪 Quit and show the answer';
   $('btnVsRetry').style.display = 'none';
   $('cHint').textContent = isVs ? 'Tap a piece, then tap where it should go. The clock keeps running if you close the page.'
     : 'Tap a piece, then its destination. A wrong move adds ' + CFG.penalty + ' seconds to your time.';
   setChessStatus();
   renderChess();
   show('chess');
-  startTimer('cTimer', () => cg.anchor);
+  if (r.demo) { cg.demo = true; cg.over = true; $('cTimer').textContent = 'Answer'; $('cReset').style.display = 'none'; $('cResign').style.display = 'none'; $('cQuit').style.display = 'block'; $('cQuit').textContent = 'Done'; $('cHint').textContent = ''; }
+  else startTimer('cTimer', () => cg.anchor);
 }
 
 function setChessStatus(msg) {
@@ -178,3 +180,33 @@ $('cResign').onclick = () => {
   if (!cg || cg.game !== 'vs' || cg.busy || cg.over) return;
   confirmBox('Resign this game?', 'This uses up one of your tries at this level.', 'Resign', () => { cg.over = true; finishVs('resign'); });
 };
+
+$('cQuit').onclick = () => {
+  if (!cg || cg.game !== 'puzzle') return;
+  if (cg.demo) { ansDone(); return; }
+  if (cg.busy || cg.over) return;
+  confirmBox('Quit this puzzle?', quitText(), 'Quit game', async () => {
+    cg.busy = true;
+    const r = await api('quit', { token: cg.token });
+    if (!r.ok) { cg.busy = false; toast(r.error, 4500); return; }
+    stopTimer(); store.del('contest_game'); cg = null;
+    if (r.answer) { sfx('lose'); await openAnswer(r.answer); return; }
+    sfx('lose'); toast('Game recorded as lost.', 4000); refreshMenu(CFG.attempts > 1);
+  });
+};
+
+// Plays the winning moves on the real board
+async function chessShowAnswer(a) {
+  setupChess({ game: 'puzzle', token: 'demo', level: lastLevel, fen: a.fen, goal: a.goal, elapsedSec: 0, demo: true });
+  const mine = cg, who = cg.color > 0 ? 'White' : 'Black';
+  setChessStatus('Watch the winning moves. ' + who + ' starts.');
+  await sleep(1300);
+  for (let i = 0; i < a.moves.length; i++) {
+    if (cg !== mine) return;
+    const u = a.moves[i], m = Chess.findMove(cg.pos, u); if (!m) break;
+    cg.last = [m & 63, (m >> 6) & 63]; cg.pos.make(m); sfx('place'); renderChess();
+    setChessStatus((i % 2 === 0 ? 'Winning move: ' : 'Their reply: ') + u.slice(0, 2) + ' \u2192 ' + u.slice(2, 4));
+    await sleep(1500);
+  }
+  if (cg === mine) setChessStatus('Checkmate!');
+}
