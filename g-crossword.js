@@ -85,7 +85,7 @@ function xTap(i) {
 }
 function xType(ch) {
   if (!xw || xw.busy) return;
-  xw.letters[xw.sel] = ch; xw.bad.delete(xw.sel);
+  sfx('tap'); xw.letters[xw.sel] = ch; xw.bad.delete(xw.sel);
   const wi = curWord(), w = xw.words[wi], pos = w.cells.indexOf(xw.sel);
   if (xw.wordAt[xw.sel][xw.dir] < 0) xw.dir = w.dir;
   if (pos < w.cells.length - 1) xw.sel = w.cells[pos + 1];
@@ -136,7 +136,7 @@ $('xCheck').onclick = () => {
     const r = await api('cwCheck', { token: xw.token, grid: xGrid() });
     xw.busy = false;
     if (!r.ok) { toast(r.error, 4500); if (r.ended) { stopTimer(); store.del('contest_game'); refreshMenu(); } return; }
-    xw.penalty = r.penaltySec; xw.bad = new Set(r.wrong); xRender();
+    xw.penalty = r.penaltySec; xw.bad = new Set(r.wrong); xRender(); sfx(r.wrong.length ? 'bad' : 'good');
     toast(r.wrong.length ? r.wrong.length + ' letter' + (r.wrong.length > 1 ? 's are' : ' is') + ' wrong (red) · +' + CFG.cwPenalty + 's'
       : 'All the letters you typed so far are correct ✓ · +' + CFG.cwPenalty + 's', 4500);
   });
@@ -161,7 +161,7 @@ $('xQuit').onclick = () => {
     xw.busy = false;
     if (!r.ok) { toast(r.error, 4500); return; }
     stopTimer(); store.del('contest_game'); xw = null;
-    toast(CFG.attempts > 1 ? 'Game recorded as lost. You can start again.' : 'Game recorded as lost. Choose another level or game.', 4000);
+    sfx('lose'); toast(CFG.attempts > 1 ? 'Game recorded as lost. You can start again.' : 'Game recorded as lost. Choose another level or game.', 4000);
     refreshMenu(CFG.attempts > 1);
   });
 };
