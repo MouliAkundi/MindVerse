@@ -3,6 +3,7 @@ let xw = null;
 const XROWS = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
 
 function setupCrossword(r) {
+  $('xQuit').textContent = CFG.reveal ? '🚪 Show answer' : '🚪 Quit';
   curGame = 'crossword'; lastLevel = r.level; curToken = r.token; curTheme = r.theme;
   const c = r.cw, N = c.R * c.C;
   const words = [];
@@ -161,7 +162,7 @@ $('xQuit').onclick = () => {
     xw.busy = false;
     if (!r.ok) { toast(r.error, 4500); return; }
     stopTimer(); store.del('contest_game'); xw = null;
-    sfx('lose'); toast(CFG.attempts > 1 ? 'Game recorded as lost. You can start again.' : 'Game recorded as lost. Choose another level or game.', 4000);
+    if (r.answer) { sfx('lose'); await openAnswer(r.answer); return; } sfx('lose'); toast(CFG.attempts > 1 ? 'Game recorded as lost. You can start again.' : 'Game recorded as lost. Choose another level or game.', 4000);
     refreshMenu(CFG.attempts > 1);
   });
 };
