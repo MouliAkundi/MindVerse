@@ -316,7 +316,7 @@ border:2px solid rgba(255,255,255,.55);color:#fff}
     <label for="inName">Full name</label>
     <input type="text" id="inName" autocomplete="name" maxlength="60" placeholder="Name for your certificate">
     <label for="inEmail">Email ID</label>
-    <input type="email" id="inEmail" autocomplete="email" inputmode="email" placeholder="Your certificate will be sent here">
+    <input type="email" id="inEmail" autocomplete="email" inputmode="email" placeholder="Your email address">
     <div id="codeWrap" style="display:none">
       <label for="inCode">Event code</label>
       <input type="text" id="inCode" autocomplete="off" placeholder="Code given by your organiser">
@@ -435,8 +435,9 @@ border:2px solid rgba(255,255,255,.55);color:#fff}
   <div>GDC, Vizianagaram</div>
 </footer>
 <script>window.sfx = function () {};</script>
-<script src="sound.js?v=1"></script>
-<script src="chess-core.js?v=3"></script>
+<script>const APP_VER = "20261226b"; /* change this text whenever you upload new files, so phones fetch the new ones */</script>
+<script src="sound.js?v=20261226b"></script>
+<script src="chess-core.js?v=20261226b"></script>
 <script>
 /* ===================== SETTINGS ===================== */
 // Paste your Apps Script Web App URL (ends with /exec) between the quotes:
@@ -543,7 +544,8 @@ function diag() {
   const host = (API_URL.match(/^https?:\/\/([^\/]+)/) || [])[1] || '?';
   d.innerHTML = '';
   d.appendChild(el('b', '', 'Setup check (only organisers see this)'));
-  [['Games enabled in Config', CFG.gamesRaw.join(', ') || 'none'],
+  [['Page version', APP_VER], ['Show answer on quit (from Config)', CFG.reveal ? 'ON' : 'OFF (set REVEAL_ANSWER_ON_QUIT to TRUE, deploy a new version of the web app)'],
+   ['Games enabled in Config', CFG.gamesRaw.join(', ') || 'none'],
    ['Games shown', CFG.games.join(', ') || 'none'],
    ['chess-core.js', CHESS_OK ? 'loaded' : 'NOT FOUND: upload chess-core.js next to index.html on GitHub'],
    ['Backend', host]].forEach(r => { const p = el('div'); p.appendChild(el('span', '', r[0] + ': ')); p.appendChild(document.createTextNode(r[1])); d.appendChild(p); });
@@ -803,7 +805,7 @@ const GAMESTART = { sudoku: r => setupGame(r), puzzle: r => setupChess(r), vs: r
 const GAMELOAD = {};
 function loadScript(f) {
   if (!GAMELOAD[f]) GAMELOAD[f] = new Promise((ok, bad) => {
-    const t = document.createElement("script"); t.src = f + "?v=1"; t.onload = ok;
+    const t = document.createElement("script"); t.src = f + "?v=" + APP_VER; t.onload = ok;
     t.onerror = () => { delete GAMELOAD[f]; bad(new Error("Could not load " + f)); };
     document.head.appendChild(t);
   });
@@ -839,7 +841,9 @@ function showResult(r) {
 }
 
 async function sendCert(attempt = 0) {
-  const box = $('rCert'); box.className = 'cert'; $('btnCertRetry').style.display = 'none';
+  const box = $('rCert');
+  if (!CFG.certs) { box.style.display = 'none'; $('btnCertRetry').style.display = 'none'; return; } // no certificate template set: practice mode
+  box.style.display = ''; box.className = 'cert'; $('btnCertRetry').style.display = 'none';
   box.innerHTML = ''; box.appendChild(el('span', 'spin')); box.appendChild(document.createTextNode('Emailing your certificate to ' + USER.email + '…'));
   const r = await api('certificate', { token: lastToken }, 2);
   if (r.ok && r.sent) { box.className = 'cert ok'; box.textContent = '✅ Certificate sent to ' + USER.email + '. Check your inbox (and spam folder).'; return; }
