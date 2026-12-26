@@ -104,7 +104,7 @@ function input(d) {
     if (game.vals[i]) { toast('Erase the number to add notes'); return; }
     snapshot(); game.notes[i] ^= 1 << (d - 1);
   } else {
-    snapshot();
+    snapshot(); sfx('tap');
     if (game.vals[i] === d) game.vals[i] = 0;
     else {
       game.vals[i] = d; game.notes[i] = 0;
@@ -162,7 +162,7 @@ $('btnQuit').onclick = () => {
     game.busy = false;
     if (!r.ok) { toast(r.error, 4500); return; }
     stopTimer(); store.del('contest_game');
-    toast(CFG.attempts > 1 ? 'Game recorded as lost. You can start again.' : 'Game recorded as lost. Choose another level or game.', 4000);
+    sfx('lose'); toast(CFG.attempts > 1 ? 'Game recorded as lost. You can start again.' : 'Game recorded as lost. Choose another level or game.', 4000);
     refreshMenu(CFG.attempts > 1);
   });
 };
