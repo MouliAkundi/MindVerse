@@ -12,7 +12,7 @@ Frontend on GitHub Pages -> Backend on Google Apps Script -> Google Sheet + Slid
 | `Crossword.gs` | `g-crossword.js` |
 | `River.gs` + `RiverCore.gs` | `g-river.js` + `river-core.js` |
 | `Hanoi.gs` + `HanoiCore.gs` | `g-hanoi.js` + `hanoi-core.js` |
-| | `sound.js`, `mindverse-logo.jpg`, your logo files |
+| | `g-answer.js`, `sound.js`, `mindverse-logo.jpg`, your logo files |
 
 Each game's page file is downloaded only when a student taps that game, so the hub stays fast as games are added. Open the site with `?check=1` at the end of the address to see which files are found. If you do not want a game, leave out its files and remove its name from `GAMES_ENABLED` in the Config sheet.
 
@@ -29,6 +29,10 @@ Breaking a rule shows what went wrong, undoes the move and adds `RIVER_PENALTY_S
 In the **Config** sheet: `EVENT_NAME` is the big title, `EVENT_TAGLINE` is the small line under it, `ORGANIZING_FACULTY` is the name in the "Organised by" line and `ORGANISER_LABEL` is those first words (for example *Conducted by* or *Presented by*). Leave `ORGANIZING_FACULTY` blank to hide the line. Changes show within about a minute.
 
 Two round buttons stay at the bottom right of every screen: sound effects and background music. Effects are on and music is off the first time; each student's choice is remembered on their device. Sounds and music are generated in the browser, so there are no audio files to upload. Upload `sound.js` next to `index.html`. To play your own music instead, upload an MP3 next to `index.html` and type its file name in `MUSIC_FILE`. Use only music you have the right to share. Phones only allow sound after a tap, so music starts after the student's first tap.
+
+## Show the answer on quit (practice mode)
+
+Set `REVEAL_ANSWER_ON_QUIT` to `TRUE` in Config and the Quit button becomes **Quit and show the answer**. Sudoku and crossword show the completed grid (the crossword also lists the clues with their answers). Chess puzzles play the winning moves on the board. River crossing and Tower of Hanoi replay one shortest solution step by step. The game is still recorded as lost. Chess vs computer has no single answer, so it keeps its Resign button. **Keep it FALSE during a real contest**: Sudoku and chess puzzles come from a fixed pool, so a student could see an answer and meet the same puzzle later. Upload `g-answer.js` next to `index.html`.
 
 ## Tower of Hanoi
 
