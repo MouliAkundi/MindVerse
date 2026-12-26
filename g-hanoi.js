@@ -49,6 +49,7 @@ const HN_NAMES = ['A', 'B', 'C', 'D'];
 function hnDiscColor(i, n) { return 'hsl(' + Math.round(i * 300 / Math.max(1, n - 1)) + ',78%,55%)'; }
 
 function setupHanoi(r) {
+  $('hnQuit').textContent = quitLabel(); $('hnQuit').onclick = hnQuitClick;
   curGame = 'hanoi'; lastLevel = r.level; curToken = r.token;
   const sp = r.hanoi;
   hn = { token: r.token, level: r.level, sp, state: Hanoi.start(sp), log: [], busy: false, sel: -1, pen: r.penaltySec == null ? 2 : r.penaltySec,
@@ -76,13 +77,14 @@ function setupHanoi(r) {
   $('hnRules').innerHTML = '<b>Move the whole tower from peg ' + HN_NAMES[sp.from] + ' to peg ' + HN_NAMES[sp.to] + '.</b> Move one disc at a time, always the top one. A bigger disc can never sit on a smaller one. ' + sp.n + ' discs, ' + sp.pegs + ' pegs.';
   $('hnBest').textContent = sp.best;
   hnMsg('Tap a peg to lift its top disc.');
+  if (r.demo) { hn.demo = true; $('hnTimer').textContent = 'Answer'; }
   hnDraw(); hnStats(); hnPersist();
   show('hn');
-  startTimer('hnTimer', () => hn.anchor - hnExtra() * hn.pen * 1000);
+  if (!r.demo) startTimer('hnTimer', () => hn.anchor - hnExtra() * hn.pen * 1000);
 }
 
 function hnExtra() { return Math.max(0, hn.log.length - hn.sp.best); }
-function hnPersist() { store.set('contest_game', { game: 'hanoi', token: hn.token, level: hn.level, log: hn.log }); }
+function hnPersist() { if (hn.demo) return; store.set('contest_game', { game: 'hanoi', token: hn.token, level: hn.level, log: hn.log }); }
 function hnStats() { $('hnMoves').textContent = hn.log.length; $('hnPen').textContent = '+' + (hnExtra() * hn.pen) + 's'; }
 function hnMsg(t, cls) { const m = $('hnMsg'); m.textContent = t; m.className = 'msg' + (cls ? ' ' + cls : ''); }
 
@@ -122,6 +124,7 @@ async function hnTap(k) {
 }
 
 async function hnFinish() {
+  if (hn.demo) { hnMsg('Done in ' + hn.log.length + ' moves, the fewest possible.', 'good'); sfx('win'); return; }
   hn.busy = true;
   hnMsg('Tower complete! Checking your answer…', 'good');
   const r = await api('hanoiFinish', { token: hn.token, log: hn.log });
@@ -135,15 +138,31 @@ async function hnFinish() {
   showResult(r);
 }
 
-$('hnQuit').onclick = () => {
-  if (!hn || hn.busy) return;
+function hnQuitClick() {
+  if (!hn) return;
+  if (hn.demo) { ansDone(); return; }
+  if (hn.busy) return;
   confirmBox('Quit this puzzle?', quitText(), 'Quit game', async () => {
     hn.busy = true;
     const r = await api('quit', { token: hn.token });
     hn.busy = false;
     if (!r.ok) { toast(r.error, 4500); return; }
     stopTimer(); store.del('contest_game'); hn = null;
-    sfx('lose'); toast(CFG.attempts > 1 ? 'Game recorded as lost. You can start again.' : 'Game recorded as lost. Choose another level or game.', 4000);
+    if (r.answer) { sfx('lose'); await openAnswer(r.answer); return; } sfx('lose'); toast(CFG.attempts > 1 ? 'Game recorded as lost. You can start again.' : 'Game recorded as lost. Choose another level or game.', 4000);
     refreshMenu(CFG.attempts > 1);
   });
-};
+}
+
+// Shows the shortest solution on the real board
+async function hanoiShowAnswer(a) {
+  setupHanoi({ token: 'demo', level: lastLevel, hanoi: a.hanoi, elapsedSec: 0, penaltySec: 0, demo: true });
+  $('hnQuit').textContent = 'Done';
+  hnMsg('Watch one shortest solution (' + a.path.length + ' moves).');
+  const mine = hn, gap = a.path.length > 40 ? 230 : 420;
+  await sleep(1000);
+  for (const m of a.path) {
+    if (hn !== mine) return;
+    hnTap(m[0]); await sleep(gap); if (hn !== mine) return;
+    hnTap(m[1]); await sleep(gap);
+  }
+}
