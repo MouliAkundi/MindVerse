@@ -167,7 +167,7 @@ function rvTap(id) {
   if (i >= 0) { rv.boat.splice(i, 1); rvLayout(); rvMsg(rv.boat.length ? 'Ready? Tap Go across.' : 'The boat is empty.'); return; }
   if (((rv.mask >> id) & 1) !== rv.side) { rvMsg('The boat is on the other bank. Load travellers from the bank where the boat is.', 'bad'); return; }
   if (rv.boat.length >= rv.sp.cap) { rvMsg('The boat holds only ' + rv.sp.cap + '.', 'bad'); return; }
-  rv.boat.push(id); rvLayout(); rvMsg('Ready? Tap Go across.');
+  sfx('tap'); rv.boat.push(id); rvLayout(); rvMsg('Ready? Tap Go across.');
 }
 
 async function rvGo() {
@@ -179,13 +179,13 @@ async function rvGo() {
   rv.busy = true; $('rvGo').disabled = true;
   const bt = $('rvBoat'), from = rv.side, to = 1 - from;
   rvMsg('Crossing…');
-  bt.classList.toggle('at1', to === 1);
+  bt.classList.toggle('at1', to === 1); sfx('splash');
   await sleep(1250);
   if (x.ok) {
     rv.mask = x.mask; rv.side = x.side; rv.boat = []; rv.legal++; rv.log.push(ids);
     rvLayout(); rvStats(); rvPersist();
     if (rv.mask === rv.full && rv.side === 1) { await rvFinish(); return; }
-    rvMsg('Safe! Now plan the next crossing.', 'good');
+    sfx('good'); rvMsg('Safe! Now plan the next crossing.', 'good');
   } else {
     // show the disaster on the bank where it happens, then put everyone back
     rvLayout(x.mask, x.side, []);
@@ -194,7 +194,7 @@ async function rvGo() {
     ban.forEach((b, k) => { if (River.bankProblem(sp, k === 0 ? (~x.mask) & full : x.mask & full)) b.classList.add('bad'); });
     rv.log.push(ids); rv.mistakes++;
     rvStats(); rvPersist();
-    rvMsg('\u26A0\uFE0F ' + x.message + ' That move is undone (+' + rv.pen + 's).', 'bad');
+    sfx('bad'); rvMsg('\u26A0\uFE0F ' + x.message + ' That move is undone (+' + rv.pen + 's).', 'bad');
     await sleep(2300);
     ban.forEach(b => b.classList.remove('bad'));
     rvLayout(rv.mask, to, ids);          // everyone back aboard
@@ -226,7 +226,7 @@ $('rvQuit').onclick = () => {
     rv.busy = false;
     if (!r.ok) { toast(r.error, 4500); return; }
     stopTimer(); store.del('contest_game'); rv = null;
-    toast(CFG.attempts > 1 ? 'Game recorded as lost. You can start again.' : 'Game recorded as lost. Choose another level or game.', 4000);
+    sfx('lose'); toast(CFG.attempts > 1 ? 'Game recorded as lost. You can start again.' : 'Game recorded as lost. Choose another level or game.', 4000);
     refreshMenu(CFG.attempts > 1);
   });
 };
