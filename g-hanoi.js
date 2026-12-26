@@ -109,13 +109,13 @@ async function hnTap(k) {
   const sp = hn.sp;
   if (hn.sel < 0) {
     if (Hanoi.top(hn.state, k) < 0) { hnMsg('That peg is empty.', 'bad'); shake('hnBoard'); return; }
-    hn.sel = k; hnDraw('instant'); hnMsg('Now tap the peg to drop it on.'); return;
+    sfx('tap'); hn.sel = k; hnDraw('instant'); hnMsg('Now tap the peg to drop it on.'); return;
   }
   if (hn.sel === k) { hn.sel = -1; hnDraw('instant'); hnMsg('Tap a peg to lift its top disc.'); return; }
   const why = Hanoi.problem(sp, hn.state, hn.sel, k);
-  if (why) { hnMsg(why, 'bad'); hn.pegs[k].classList.remove('nope'); void hn.pegs[k].offsetWidth; hn.pegs[k].classList.add('nope'); return; }
+  if (why) { hnMsg(why, 'bad'); hn.pegs[k].classList.remove('nope'); void hn.pegs[k].offsetWidth; hn.pegs[k].classList.add('nope'); sfx('bad'); return; }
   const m = [hn.sel, k];
-  hn.state[Hanoi.top(hn.state, hn.sel)] = k; hn.log.push(m); hn.sel = -1;
+  sfx('place'); hn.state[Hanoi.top(hn.state, hn.sel)] = k; hn.log.push(m); hn.sel = -1;
   hnDraw(); hnStats(); hnPersist();
   if (Hanoi.isDone(sp, hn.state)) { await hnFinish(); return; }
   hnMsg(hn.log.length > sp.best ? 'Extra moves cost ' + hn.pen + ' seconds each.' : 'Tap a peg to lift its top disc.');
@@ -143,7 +143,7 @@ $('hnQuit').onclick = () => {
     hn.busy = false;
     if (!r.ok) { toast(r.error, 4500); return; }
     stopTimer(); store.del('contest_game'); hn = null;
-    toast(CFG.attempts > 1 ? 'Game recorded as lost. You can start again.' : 'Game recorded as lost. Choose another level or game.', 4000);
+    sfx('lose'); toast(CFG.attempts > 1 ? 'Game recorded as lost. You can start again.' : 'Game recorded as lost. Choose another level or game.', 4000);
     refreshMenu(CFG.attempts > 1);
   });
 };
