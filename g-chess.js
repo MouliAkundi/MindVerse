@@ -103,7 +103,7 @@ function persistChess() {
 }
 
 async function playMove(m) {
-  cg.sel = -1; cg.targets = [];
+  sfx('place'); cg.sel = -1; cg.targets = [];
   const u = Chess.uci(m), prevLast = cg.last;
   cg.pos.make(m); cg.moves.push(u); cg.last = [m & 63, (m >> 6) & 63];
   if (cg.game === 'puzzle') return puzzleStep(prevLast);
