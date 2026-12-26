@@ -94,6 +94,7 @@ function rvColor(p, sp) {
 }
 
 function setupRiver(r) {
+  $('rvQuit').textContent = quitLabel(); $('rvQuit').onclick = rvQuitClick; $('rvGo').style.display = '';
   curGame = 'river'; lastLevel = r.level; curToken = r.token;
   const sp = r.river, P = River.people(sp);
   rv = { token: r.token, level: r.level, sp, P, full: River.fullMask(sp), mask: 0, side: 0, boat: [], log: [], legal: 0, mistakes: 0,
@@ -121,13 +122,16 @@ function setupRiver(r) {
   rvMsg('Tap a traveller on the boat\u2019s bank to load the boat.');
   rvLayout();
   rvStats();
-  rvPersist();
+  if (r.demo) { rv.demo = true; $('rvTimer').textContent = 'Answer'; $('rvMoves').textContent = '0'; }
+  else rvPersist();
   show('rv');
-  startTimer('rvTimer', () => rv.anchor - rvPenalty() * 1000);
+  if (!r.demo) startTimer('rvTimer', () => rv.anchor - rvPenalty() * 1000);
 }
 
 function rvPenalty() { return rv.pen * (rv.mistakes + Math.max(0, rv.legal - rv.sp.best)); }
-function rvPersist() { store.set('contest_game', { game: 'river', token: rv.token, level: rv.level, log: rv.log }); }
+function rvPersist() {
+  if (rv.demo) return;
+  store.set('contest_game', { game: 'river', token: rv.token, level: rv.level, log: rv.log }); }
 function rvStats() {
   $('rvMoves').textContent = rv.legal; $('rvPen').textContent = '+' + rvPenalty() + 's';
 }
@@ -209,6 +213,7 @@ async function rvGo() {
 }
 
 async function rvFinish() {
+  if (rv.demo) { rvMsg('Everyone is across in ' + rv.legal + ' crossings, the fewest possible.', 'good'); sfx('win'); rv.busy = false; return; }
   rvMsg('Everyone is across! Checking your answer…', 'good');
   const r = await api('riverFinish', { token: rv.token, log: rv.log });
   if (!r.ok) { rvMsg(r.error || 'Could not send your answer.', 'bad'); if (r.ended) { stopTimer(); store.del('contest_game'); rv = null; refreshMenu(); return; } rv.busy = false; $('rvGo').textContent = 'Send my answer again'; $('rvGo').disabled = false; $('rvGo').onclick = rvFinish; return; }
@@ -218,15 +223,32 @@ async function rvFinish() {
 }
 
 $('rvGo').onclick = rvGo;
-$('rvQuit').onclick = () => {
-  if (!rv || rv.busy) return;
+function rvQuitClick() {
+  if (!rv) return;
+  if (rv.demo) { ansDone(); return; }
+  if (rv.busy) return;
   confirmBox('Quit this puzzle?', quitText(), 'Quit game', async () => {
     rv.busy = true;
     const r = await api('quit', { token: rv.token });
     rv.busy = false;
     if (!r.ok) { toast(r.error, 4500); return; }
     stopTimer(); store.del('contest_game'); rv = null;
-    sfx('lose'); toast(CFG.attempts > 1 ? 'Game recorded as lost. You can start again.' : 'Game recorded as lost. Choose another level or game.', 4000);
+    if (r.answer) { sfx('lose'); await openAnswer(r.answer); return; } sfx('lose'); toast(CFG.attempts > 1 ? 'Game recorded as lost. You can start again.' : 'Game recorded as lost. Choose another level or game.', 4000);
     refreshMenu(CFG.attempts > 1);
   });
-};
+}
+
+// Shows the shortest solution on the real boat screen
+async function riverShowAnswer(a) {
+  setupRiver({ token: 'demo', level: lastLevel, river: a.river, elapsedSec: 0, penaltySec: 0, demo: true });
+  $('rvGo').style.display = 'none'; $('rvQuit').textContent = 'Done';
+  rvMsg('Watch one shortest solution (' + a.path.length + ' crossings).');
+  const mine = rv;
+  await sleep(1200);
+  for (const ids of a.path) {
+    if (rv !== mine) return;
+    mine.boat = []; ids.forEach(id => rvTap(id));
+    await sleep(900); if (rv !== mine) return;
+    await rvGo(); await sleep(600);
+  }
+}
