@@ -12,7 +12,7 @@ Frontend on GitHub Pages -> Backend on Google Apps Script -> Google Sheet + Slid
 | `Crossword.gs` | `g-crossword.js` |
 | `River.gs` + `RiverCore.gs` | `g-river.js` + `river-core.js` |
 | `Hanoi.gs` + `HanoiCore.gs` | `g-hanoi.js` + `hanoi-core.js` |
-| | `mindverse-logo.jpg`, your logo files |
+| | `sound.js`, `mindverse-logo.jpg`, your logo files |
 
 Each game's page file is downloaded only when a student taps that game, so the hub stays fast as games are added. Open the site with `?check=1` at the end of the address to see which files are found. If you do not want a game, leave out its files and remove its name from `GAMES_ENABLED` in the Config sheet.
 
@@ -23,6 +23,12 @@ Each game's page file is downloaded only when a student taps that game, so the h
 A touch game with an animated boat. Students tap travellers into the boat and tap **Go across**. Easy mixes five different ferry puzzles (a classic farmer puzzle, two hunters and one prey, one hunter and two prey, and two bigger 5-item boats) with several animal skins. Moderate is two groups where one must never outnumber the other: 6 sizes (3 to 6 each, boat of 2 to 5) and 5 skins. Hard is jealous couples (4 sizes) or the family, policeman and thief puzzle (17 crossings). Every puzzle is generated fresh and checked by a solver, so it is always solvable and the fewest possible crossings is known.
 
 Breaking a rule shows what went wrong, undoes the move and adds `RIVER_PENALTY_SEC` seconds (default 10). Each crossing beyond the fewest possible adds the same. The server replays every attempt before accepting a finish. Ranking is by the final time. Turn it on by adding `river` to `GAMES_ENABLED` (run **Contest > 1. Set up / update sheets** once so the new Config row `RIVER_PENALTY_SEC` appears).
+
+## Home page wording, sound and music
+
+In the **Config** sheet: `EVENT_NAME` is the big title, `EVENT_TAGLINE` is the small line under it, `ORGANIZING_FACULTY` is the name in the "Organised by" line and `ORGANISER_LABEL` is those first words (for example *Conducted by* or *Presented by*). Leave `ORGANIZING_FACULTY` blank to hide the line. Changes show within about a minute.
+
+Two round buttons stay at the bottom right of every screen: sound effects and background music. Effects are on and music is off the first time; each student's choice is remembered on their device. Sounds and music are generated in the browser, so there are no audio files to upload. Upload `sound.js` next to `index.html`. To play your own music instead, upload an MP3 next to `index.html` and type its file name in `MUSIC_FILE`. Use only music you have the right to share. Phones only allow sound after a tap, so music starts after the student's first tap.
 
 ## Tower of Hanoi
 
