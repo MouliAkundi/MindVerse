@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#4338ca">
 <link rel="icon" href="data:,">
-<title>MOULI's MINDVERSE</title>
+<title>Mouli's MINDVERSE</title>
 <style>
 :root{--p:#4f46e5;--p2:#7c3aed;--bg:#f1f2fb;--card:#fff;--ink:#1e1b4b;--mut:#6b7280;--line:#cfd2e8;--thick:#312e81;
 --sel:#c7d2fe;--peer:#eef0ff;--same:#ddd6fe;--err:#dc2626;--ok:#16a34a}
@@ -312,7 +312,7 @@ border:2px solid rgba(255,255,255,.55);color:#fff}
   <div class="gstrip" id="hGames"></div>
   <div class="banner" id="closedBanner" style="display:none">The competition is currently closed.</div>
   <div class="card" id="regCard">
-    <h2>Enter the Mindverse</h2>
+    <h2>Enter the contest</h2>
     <label for="inName">Full name</label>
     <input type="text" id="inName" autocomplete="name" maxlength="60" placeholder="Name for your certificate">
     <label for="inEmail">Email ID</label>
@@ -433,11 +433,13 @@ border:2px solid rgba(255,255,255,.55);color:#fff}
   <div>Lecturer in Mathematics</div>
   <div>GDC, Vizianagaram</div>
 </footer>
+<script>window.sfx = function () {};</script>
+<script src="sound.js?v=1"></script>
 <script src="chess-core.js?v=3"></script>
 <script>
 /* ===================== SETTINGS ===================== */
 // Paste your Apps Script Web App URL (ends with /exec) between the quotes:
-const API_URL = 'https://script.google.com/macros/s/AKfycbwrUZMMifrCJNlA6tKYVQdianPhu6onuTbrKw6o_dz6r-EplsxEkEGb4md1-aPhiF4yKQ/exec';
+const API_URL = 'PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE';
 /* ==================================================== */
 
 const $ = id => document.getElementById(id);
@@ -504,7 +506,7 @@ const store = {
   del(k) { try { localStorage.removeItem(k); } catch (e) {} }
 };
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
-function shake(id) { const b = $(id); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); }
+function shake(id) { sfx('bad'); const b = $(id); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); }
 
 /* ===================== API ===================== */
 async function api(action, payload = {}, retries = 3) {
@@ -578,7 +580,7 @@ async function init() {
   CFG.games.forEach(g => { const i = el('i'); i.style.background = 'linear-gradient(155deg,' + GAMECOL[g][0] + ',' + GAMECOL[g][1] + ')'; i.appendChild(el('span', '', GAMEINFO[g].icon)); i.appendChild(document.createTextNode(GAMEINFO[g].label.replace('Chess ', 'Chess\n'))); hg.appendChild(i); });
   hg.style.gridTemplateColumns = 'repeat(' + Math.min(4, CFG.games.length) + ',1fr)';
   $('hTag').textContent = CFG.tagline;
-  $('hFac').textContent = CFG.faculty ? 'Organised by ' + CFG.faculty : '';
+  $('hFac').textContent = CFG.faculty ? (CFG.organiserLabel || 'Organised by') + ' ' + CFG.faculty : '';
   $('codeWrap').style.display = CFG.codeRequired ? 'block' : 'none';
   $('btnHomeBoard').style.display = CFG.leaderboard ? 'block' : 'none';
   $('regHint').textContent = CFG.emailDomain ? 'Use your institute email (@' + CFG.emailDomain.split(',')[0].trim() + ').' : '';
@@ -811,6 +813,7 @@ async function ensureGame(g) {
 
 /* ===================== RESULT ===================== */
 function showResult(r) {
+  sfx('win');
   lastToken = curToken;
   const lvl = LV[r.level].label;
   $('rHead').textContent = 'Congratulations, ' + r.name.split(' ')[0] + '! 🎉';
