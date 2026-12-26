@@ -48,6 +48,34 @@ var Hanoi = (function () {
     return -1;
   }
 
+  // One shortest solution as a list of [from,to] moves (used to show the answer after a quit)
+  function solve(spec) {
+    var p = spec.pegs, n = spec.n, size = Math.pow(p, n), pow = [], i;
+    for (i = 0; i < n; i++) pow.push(Math.pow(p, i));
+    var goal = 0, init = 0;
+    for (i = 0; i < n; i++) { goal += spec.to * pow[i]; init += spec.from * pow[i]; }
+    var from = new Int32Array(size).fill(-2), mv = new Int8Array(size * 2), q = new Int32Array(size), h = 0, tl = 0;
+    from[init] = -1; q[tl++] = init;
+    while (h < tl && from[goal] === -2) {
+      var cur = q[h++], c = cur, pegOf = [], d;
+      for (d = 0; d < n; d++) { pegOf.push(c % p); c = (c - pegOf[d]) / p; }
+      var topDisc = []; for (i = 0; i < p; i++) topDisc.push(-1);
+      for (d = n - 1; d >= 0; d--) topDisc[pegOf[d]] = d;
+      for (var f = 0; f < p; f++) {
+        var dd = topDisc[f]; if (dd < 0) continue;
+        for (var t = 0; t < p; t++) {
+          if (t === f || (topDisc[t] >= 0 && topDisc[t] < dd)) continue;
+          var nx = cur + (t - f) * pow[dd];
+          if (from[nx] === -2) { from[nx] = cur; mv[nx * 2] = f; mv[nx * 2 + 1] = t; q[tl++] = nx; }
+        }
+      }
+    }
+    var path = [], k = goal;
+    if (from[goal] === -2) return [];
+    while (from[k] !== -1) { path.push([mv[k * 2], mv[k * 2 + 1]]); k = from[k]; }
+    return path.reverse();
+  }
+
   // moves: [[from,to],...]. Replays from the start. Returns {done, moves, illegal:'message or empty'}
   function replay(spec, log) {
     var s = start(spec), i, n = 0;
@@ -77,6 +105,6 @@ var Hanoi = (function () {
     return spec;
   }
 
-  return { start: start, top: top, problem: problem, isDone: isDone, best: best, replay: replay, makeSpec: makeSpec };
+  return { start: start, top: top, problem: problem, isDone: isDone, best: best, solve: solve, replay: replay, makeSpec: makeSpec };
 })();
 if (typeof module !== 'undefined') module.exports = Hanoi;
